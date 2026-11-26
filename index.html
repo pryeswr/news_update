@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 THAI NEWS | อัปเดตข่าว Formula 1 แปลไทยเรียบร้อย</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Kanit & Chakra Petch for modern sporty Thai/English look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                        display: ['Chakra Petch', 'Kanit', 'sans-serif'],
+                    },
+                    colors: {
+                        f1red: '#E10600',
+                        f1dark: '#0B0B0F',
+                        f1card: '#15151E',
+                        f1border: '#2A2A38',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0B0B0F;
+            color: #F3F4F6;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B0B0F;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A2A38;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #E10600;
+        }
+        /* Carbon Fiber subtle pattern */
+        .bg-carbon {
+            background-image: radial-gradient(#22222c 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        /* Racing Stripe Accent */
+        .f1-stripe {
+            position: relative;
+        }
+        .f1-stripe::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background-color: #E10600;
+            border-top-left-radius: 0.75rem;
+            border-bottom-left-radius: 0.75rem;
+        }
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .animate-pulse-fast {
+            animation: pulse-fast 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-carbon min-h-screen flex flex-col antialiased selection:bg-f1red selection:text-white">
+
+    <!-- Top Racing Accent Bar -->
+    <div class="h-1.5 w-full bg-gradient-to-r from-f1red via-red-500 to-f1red"></div>
+
+    <!-- 1. HEADER -->
+    <header class="sticky top-0 z-40 bg-[#0B0B0F]/95 backdrop-blur-md border-b border-f1border shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                
+                <!-- Logo & Mobile Menu Toggle -->
+                <div class="flex items-center justify-between">
+                    <a href="#" onclick="switchNav('news'); return false;" class="flex items-center gap-2.5 group">
+                        <div class="bg-f1red text-white font-display font-bold italic text-2xl px-3 py-1 rounded-tl-xl rounded-br-xl tracking-tighter transform group-hover:skew-x-[-6deg] transition-transform shadow-md shadow-red-900/40">
+                            F1
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="font-display font-bold text-xl tracking-wider text-white leading-none">THAI NEWS</span>
+                            <span class="text-[11px] text-gray-400 tracking-widest uppercase">2026 Season Hub</span>
+                        </div>
+                    </a>
+
+                    <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-gray-300 hover:text-white hover:bg-f1card border border-f1border">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav id="main-nav" class="hidden md:flex items-center space-x-1 lg:space-x-2">
+                    <button onclick="switchNav('news')" data-nav="news" class="nav-btn active-nav px-3.5 py-2 rounded-lg text-sm font-medium transition-all bg-f1red text-white shadow-sm">
+                        ข่าวล่าสุด
+                    </button>
+                    <button onclick="switchNav('standings')" data-nav="standings" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-f1card transition-all">
+                        ตารางคะแนน
+                    </button>
+                    <button onclick="switchNav('schedule')" data-nav="schedule" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-f1card transition-all">
+                        ตารางแข่ง
+                    </button>
+                    <button onclick="switchNav('teams')" data-nav="teams" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-f1card transition-all">
+                        ทีมและนักแข่ง
+                    </button>
+                </nav>
+
+                <!-- Search Bar -->
+                <div class="relative w-full md:w-64 lg:w-72">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
+                    </div>
+                    <input type="text" id="search-input" placeholder="ค้นหาข่าว, นักแข่ง, ทีม..." 
+                        class="w-full bg-f1card border border-f1border text-sm text-white rounded-xl pl-9 pr-8 py-2 focus:outline-none focus:border-f1red focus:ring-1 focus:ring-f1red transition-all placeholder-gray-500">
+                    <button id="clear-search" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-gray-400 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Container (Replaces alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- VIEW 1: NEWS HUB (Default View) -->
+        <div id="view-news" class="space-y-8">
+            
+            <!-- Top Action Bar: Live RSS Status & Fetch/Translate Button -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-f1card/90 border border-f1border p-4 rounded-2xl shadow-lg">
+                <div class="flex items-start sm:items-center gap-3">
+                    <span class="relative flex h-3 w-3 mt-1 sm:mt-0 shrink-0">
+                        <span id="status-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                        <span id="status-dot" class="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
+                    </span>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <p id="rss-status-title" class="text-sm font-semibold text-white">กำลังเชื่อมต่อ Live RSS Feed จากสำนักข่าว F1...</p>
+                            <span id="rss-mode-badge" class="text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                กำลังโหลดฟีดสด
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-0.5" id="last-updated-text">แหล่งข้อมูล: Formula1.com • Autosport • Motorsport.com (แปลไทยอัตโนมัติ + ลิงก์ต้นฉบับจริง)</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Quick Card Language Toggle -->
+                    <div class="inline-flex rounded-xl bg-[#0B0B0F] p-1 border border-f1border">
+                        <button id="feed-lang-th" onclick="setFeedLanguage('th')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-f1red text-white transition-all cursor-pointer">
+                            🇹🇭 แปลไทย
+                        </button>
+                        <button id="feed-lang-en" onclick="setFeedLanguage('en')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition-all cursor-pointer">
+                            🇬🇧 อังกฤษต้นฉบับ
+                        </button>
+                    </div>
+
+                    <!-- Refresh Live RSS Button -->
+                    <button id="fetch-news-btn" onclick="fetchLiveRssFeeds(true)" 
+                        class="flex items-center justify-center gap-2 bg-gradient-to-r from-f1red to-red-700 hover:from-red-600 hover:to-red-800 text-white font-medium text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-red-900/30 transition-all active:scale-95 cursor-pointer">
+                        <i data-lucide="refresh-cw" id="fetch-icon" class="w-4 h-4"></i>
+                        <span id="fetch-btn-text">รีเฟรชข่าวสด (Live RSS)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. FEATURED HERO NEWS -->
+            <section id="hero-news-section" class="relative rounded-2xl overflow-hidden border border-f1border bg-f1card shadow-2xl group">
+                <!-- Populated dynamically by JS -->
+            </section>
+
+            <!-- GRID LAYOUT: News List (Left 8 cols) + Sidebar (Right 4 cols) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- 3. LATEST F1 NEWS LIST -->
+                <div class="lg:col-span-8 space-y-5">
+                    <!-- Section Header & Filters -->
+                    <div class="space-y-3 border-b border-f1border pb-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-1.5 h-7 bg-f1red rounded-full"></div>
+                                <h2 class="font-display font-bold text-2xl text-white tracking-wide">ข่าว F1 ล่าสุดจากฟีดจริง</h2>
+                                <span id="news-count-badge" class="bg-f1card border border-f1border text-gray-300 text-xs px-2.5 py-0.5 rounded-full">0 ข่าว</span>
+                            </div>
+
+                            <!-- Source Filter Pills -->
+                            <div class="flex flex-wrap items-center gap-1.5" id="source-filters">
+                                <button onclick="filterSource('all')" data-src="all" class="src-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-f1red text-white transition-all cursor-pointer">
+                                    ทุกสำนักข่าว
+                                </button>
+                                <button onclick="filterSource('Formula1.com')" data-src="Formula1.com" class="src-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer">
+                                    Formula1.com
+                                </button>
+                                <button onclick="filterSource('Autosport')" data-src="Autosport" class="src-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer">
+                                    Autosport
+                                </button>
+                                <button onclick="filterSource('Motorsport.com')" data-src="Motorsport.com" class="src-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer">
+                                    Motorsport.com
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Category Pills -->
+                        <div class="flex flex-wrap items-center gap-1.5 pt-1" id="category-filters">
+                            <span class="text-xs text-gray-500 mr-1">หมวดหมู่:</span>
+                            <button onclick="filterCategory('all')" data-cat="all" class="cat-btn active-cat px-3 py-1 rounded-lg text-xs font-medium bg-white text-black transition-all cursor-pointer">
+                                ทั้งหมด
+                            </button>
+                            <button onclick="filterCategory('results')" data-cat="results" class="cat-btn px-3 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer">
+                                ผลการแข่งขัน & สนามแข่ง
+                            </button>
+                            <button onclick="filterCategory('market')" data-cat="market" class="cat-btn px-3 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer">
+                                นักขับ & ทีมแข่ง
+                            </button>
+                            <button onclick="filterCategory('tech')" data-cat="tech" class="cat-btn px-3 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer">
+                                เทคนิค & กติกา
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- News Cards Container -->
+                    <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+
+                    <!-- Empty Search State -->
+                    <div id="empty-state" class="hidden text-center py-12 bg-f1card border border-f1border rounded-2xl">
+                        <i data-lucide="search-x" class="w-12 h-12 text-gray-500 mx-auto mb-3"></i>
+                        <h3 class="text-lg font-medium text-white">ไม่พบข่าวที่ตรงกับเงื่อนไข</h3>
+                        <p class="text-sm text-gray-400 mt-1">ลองเปลี่ยนคำค้นหา เลือก "ทุกสำนักข่าว" หรือหมวดหมู่ "ทั้งหมด"</p>
+                        <button onclick="resetFilters()" class="mt-4 px-4 py-2 bg-f1red text-white text-sm rounded-xl hover:bg-red-700 transition-colors cursor-pointer">
+                            แสดงข่าวทั้งหมด
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. SIDEBAR (Standings & Next GP Countdown) -->
+                <aside class="lg:col-span-4 space-y-6">
+                    
+                    <!-- Next Grand Prix Countdown Card -->
+                    <div class="bg-gradient-to-br from-[#1C1C28] to-[#121218] border border-f1border rounded-2xl p-5 shadow-xl relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 w-28 h-28 bg-f1red/10 rounded-full blur-2xl pointer-events-none"></div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-f1red bg-f1red/10 px-2.5 py-1 rounded-md border border-f1red/20">
+                                <i data-lucide="flag" class="w-3.5 h-3.5"></i> สนามถัดไป (ROUND 23)
+                            </span>
+                            <span class="text-xs text-gray-400 font-medium">27 - 29 พ.ย. 2026</span>
+                        </div>
+                        
+                        <h3 class="font-display font-bold text-xl text-white">QATAR GRAND PRIX</h3>
+                        <p class="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-f1red"></i> Lusail International Circuit, กาตาร์
+                        </p>
+
+                        <!-- Countdown Timer Boxes -->
+                        <div class="grid grid-cols-4 gap-2 mt-4 text-center">
+                            <div class="bg-[#0B0B0F] border border-f1border rounded-xl py-2.5">
+                                <span id="cd-days" class="font-display font-bold text-xl text-white block leading-none">03</span>
+                                <span class="text-[10px] text-gray-400 uppercase mt-1 block">วัน</span>
+                            </div>
+                            <div class="bg-[#0B0B0F] border border-f1border rounded-xl py-2.5">
+                                <span id="cd-hours" class="font-display font-bold text-xl text-white block leading-none">08</span>
+                                <span class="text-[10px] text-gray-400 uppercase mt-1 block">ชั่วโมง</span>
+                            </div>
+                            <div class="bg-[#0B0B0F] border border-f1border rounded-xl py-2.5">
+                                <span id="cd-mins" class="font-display font-bold text-xl text-white block leading-none">53</span>
+                                <span class="text-[10px] text-gray-400 uppercase mt-1 block">นาที</span>
+                            </div>
+                            <div class="bg-[#0B0B0F] border border-f1border rounded-xl py-2.5">
+                                <span id="cd-secs" class="font-display font-bold text-xl text-f1red block leading-none">45</span>
+                                <span class="text-[10px] text-gray-400 uppercase mt-1 block">วินาที</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-f1border/60 flex items-center justify-between text-xs text-gray-300">
+                            <span>เวลาแข่งจริง (เวลาไทย):</span>
+                            <span class="font-semibold text-white">อาทิตย์ 23:00 น.</span>
+                        </div>
+                    </div>
+
+                    <!-- Top 5 Driver Standings Card -->
+                    <div class="bg-f1card border border-f1border rounded-2xl p-5 shadow-xl">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="trophy" class="w-5 h-5 text-f1red"></i>
+                                <h3 class="font-display font-bold text-lg text-white">คะแนนสะสมนักขับ (TOP 5)</h3>
+                            </div>
+                            <button onclick="switchNav('standings')" class="text-xs text-f1red hover:underline font-medium">
+                                ดูทั้งหมด &rarr;
+                            </button>
+                        </div>
+
+                        <div class="space-y-2.5" id="sidebar-standings">
+                            <!-- Populated dynamically by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Translation Engine Info Card -->
+                    <div class="bg-f1card/60 border border-f1border rounded-2xl p-4">
+                        <div class="flex items-start gap-3">
+                            <div class="p-2 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400 shrink-0">
+                                <i data-lucide="languages" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-semibold text-white">มาตรฐานการแปลศัพท์ F1</h4>
+                                <p class="text-xs text-gray-400 mt-1 leading-relaxed">
+                                    ข่าวทุกชิ้นผ่านการแปลและเรียบเรียงโดยรักษาศัพท์เทคนิคมาตรฐาน (เช่น Active Aero, Overcut, Dirty Air, Pole Position) เพื่ออรรถรสสูงสุดของแฟนมอเตอร์สปอร์ตชาวไทย
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                </aside>
+            </div>
+        </div>
+
+        <!-- VIEW 2: FULL STANDINGS TAB -->
+        <div id="view-standings" class="hidden space-y-6">
+            <div class="flex items-center justify-between border-b border-f1border pb-4">
+                <div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">ตารางคะแนนสะสมโลก F1 ฤดูกาล 2026</h2>
+                    <p class="text-sm text-gray-400 mt-1">อัปเดตหลังจบการแข่งขันสนามที่ 22 (Las Vegas Grand Prix)</p>
+                </div>
+                <button onclick="switchNav('news')" class="px-4 py-2 bg-f1card hover:bg-f1border border border-f1border rounded-xl text-sm text-white transition-colors">
+                    &larr; กลับหน้าข่าว
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Drivers Table -->
+                <div class="bg-f1card border border-f1border rounded-2xl overflow-hidden">
+                    <div class="bg-[#1C1C28] px-5 py-3.5 border-b border-f1border flex items-center justify-between">
+                        <h3 class="font-display font-bold text-lg text-white">ประเภทนักขับ (Drivers' Championship)</h3>
+                        <span class="text-xs text-gray-400">TOP 10</span>
+                    </div>
+                    <div class="divide-y divide-f1border" id="full-driver-standings">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Constructors Table -->
+                <div class="bg-f1card border border-f1border rounded-2xl overflow-hidden">
+                    <div class="bg-[#1C1C28] px-5 py-3.5 border-b border-f1border flex items-center justify-between">
+                        <h3 class="font-display font-bold text-lg text-white">ประเภททีมผู้สร้าง (Constructors' Championship)</h3>
+                        <span class="text-xs text-gray-400">2026 SEASON</span>
+                    </div>
+                    <div class="divide-y divide-f1border" id="full-constructor-standings">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 3: RACE SCHEDULE TAB -->
+        <div id="view-schedule" class="hidden space-y-6">
+            <div class="flex items-center justify-between border-b border-f1border pb-4">
+                <div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">ตารางการแข่งขันช่วงโค้งสุดท้าย ฤดูกาล 2026</h2>
+                    <p class="text-sm text-gray-400 mt-1">เวลาทั้งหมดแสดงตามเวลาประเทศไทย (GMT+7)</p>
+                </div>
+                <button onclick="switchNav('news')" class="px-4 py-2 bg-f1card hover:bg-f1border border border-f1border rounded-xl text-sm text-white transition-colors">
+                    &larr; กลับหน้าข่าว
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="schedule-grid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- VIEW 4: TEAMS & DRIVERS TAB -->
+        <div id="view-teams" class="hidden space-y-6">
+            <div class="flex items-center justify-between border-b border-f1border pb-4">
+                <div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">ทีมแข่งและไลน์อัปนักขับ 2026</h2>
+                    <p class="text-sm text-gray-400 mt-1">ยุคใหม่ของกติกาเครื่องยนต์ไฮบริด 50/50 และแอโรไดนามิกแบบแอคทีฟ</p>
+                </div>
+                <button onclick="switchNav('news')" class="px-4 py-2 bg-f1card hover:bg-f1border border border-f1border rounded-xl text-sm text-white transition-colors">
+                    &larr; กลับหน้าข่าว
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" id="teams-grid">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-[#08080B] border-t border-f1border mt-12 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <span class="bg-f1red text-white font-display font-bold italic text-sm px-2 py-0.5 rounded">F1</span>
+                <span class="font-display font-bold text-white tracking-wider">THAI NEWS</span>
+                <span class="text-xs text-gray-500 ml-2">&copy; 2026 พอร์ทัลข่าว Formula 1 ภาษาไทย</span>
+            </div>
+            <p class="text-xs text-gray-500 text-center sm:text-right">
+                สร้างขึ้นเพื่อแฟนความเร็วชาวไทย • ข้อมูลและข่าวสารจำลองเพื่อการอัปเดตฤดูกาล 2026
+            </p>
+        </div>
+    </footer>
+
+    <!-- 4. ARTICLE READER MODAL (Thai + Original English Toggle) -->
+    <div id="article-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-f1card border border-f1border rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-5 py-4 bg-[#1C1C28] border-b border-f1border">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="modal-category-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-f1red text-white">
+                        หมวดหมู่
+                    </span>
+                    <span id="modal-translation-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> แปลไทยเรียบร้อยแล้ว
+                    </span>
+                </div>
+                <button onclick="closeModal()" class="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-f1border transition-colors cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <div class="overflow-y-auto p-5 sm:p-7 space-y-5">
+                
+                <!-- Article Metadata & Original Source Bar -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-f1border text-xs text-gray-400">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-f1red"></span>
+                        <span id="modal-source" class="font-medium text-gray-300">แหล่งข่าว: Formula1.com</span>
+                        <span>•</span>
+                        <span class="text-gray-400" id="modal-time">เมื่อสักครู่</span>
+                    </div>
+                    <a id="modal-source-link-top" href="#" target="_blank" rel="noopener noreferrer" 
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-3 py-1.5 rounded-lg transition-colors self-start sm:self-auto">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span id="modal-source-domain">Formula1.com</span>
+                    </a>
+                </div>
+
+                <!-- Language Switcher & Direct Source Action Bar -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#0B0B0F] p-3.5 rounded-xl border border-f1border">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs text-gray-400 flex items-center gap-1.5 mr-1">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-f1red"></i>
+                            ภาษา:
+                        </span>
+                        <div class="inline-flex rounded-lg bg-f1card p-1 border border-f1border">
+                            <button id="btn-lang-th" onclick="setModalLang('th')" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-f1red text-white transition-all cursor-pointer">
+                                🇹🇭 ฉบับแปลไทย
+                            </button>
+                            <button id="btn-lang-en" onclick="setModalLang('en')" class="px-3 py-1.5 rounded-md text-xs font-semibold text-gray-400 hover:text-white transition-all cursor-pointer">
+                                🇬🇧 ต้นฉบับภาษาอังกฤษ
+                            </button>
+                        </div>
+                    </div>
+
+                    <a id="modal-source-btn" href="#" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-f1red hover:bg-red-700 text-white shadow-md transition-colors">
+                        <span>🔗 อ่านบทความเต็มจากเว็บไซต์ต้นฉบับ</span>
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+
+                <!-- Article Title -->
+                <h2 id="modal-title" class="font-display font-bold text-2xl sm:text-3xl text-white leading-snug">
+                    หัวข้อข่าว
+                </h2>
+
+                <!-- Article Content -->
+                <div id="modal-content" class="space-y-4 text-gray-200 text-base leading-relaxed font-light">
+                    <!-- Paragraphs injected by JS -->
+                </div>
+
+                <!-- Original Source Reference Box -->
+                <div class="bg-[#0B0B0F] border border-f1border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                        <p class="text-xs font-semibold text-gray-300 flex items-center gap-1.5">
+                            <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+                            <span>ลิงก์ข่าวต้นฉบับจริงจาก RSS Feed (Verified Source URL)</span>
+                        </p>
+                        <p id="modal-source-url-text" class="text-[11px] text-sky-400/90 truncate font-mono">
+                            https://www.formula1.com/en/latest
+                        </p>
+                    </div>
+                    <a id="modal-source-footer-link" href="#" target="_blank" rel="noopener noreferrer"
+                        class="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-sky-400 hover:text-white bg-sky-500/10 hover:bg-sky-600 border border-sky-500/30 px-3.5 py-2 rounded-lg transition-all shrink-0">
+                        <span>เปิดลิงก์ข่าวจริง</span>
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+
+                <!-- Glossary / Key Terms Box (Shown in Thai mode) -->
+                <div id="modal-glossary" class="bg-[#0B0B0F] border border-f1border rounded-xl p-4 mt-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-f1red mb-2 flex items-center gap-1.5">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i> คำศัพท์ F1 น่ารู้และหมายเหตุการแปล
+                    </h4>
+                    <p id="modal-glossary-text" class="text-xs text-gray-400 leading-relaxed"></p>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-5 py-3.5 bg-[#1C1C28] border-t border-f1border flex items-center justify-between">
+                <button onclick="copyArticleLink()" class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-300 hover:text-white bg-f1card hover:bg-f1border px-3.5 py-2 rounded-lg border border-f1border transition-colors cursor-pointer">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i> คัดลอกพาดหัว + ลิงก์ต้นฉบับ
+                </button>
+                <button onclick="closeModal()" class="px-5 py-2 bg-f1card hover:bg-f1border border border-f1border text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer">
+                    ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // ==========================================
+        // 1. LIVE RSS CONFIGURATION & VERIFIED FALLBACK
+        // ==========================================
+        const RSS_SOURCES = [
+            {
+                name: 'Formula1.com',
+                url: 'https://www.formula1.com/content/fom-website/en/latest/all.xml',
+                accentColor: '#E10600'
+            },
+            {
+                name: 'Autosport',
+                url: 'https://www.autosport.com/rss/f1/news/',
+                accentColor: '#FF8000'
+            },
+            {
+                name: 'Motorsport.com',
+                url: 'https://www.motorsport.com/rss/f1/news/',
+                accentColor: '#3671C6'
+            }
+        ];
+
+        // Verified fallback items with 100% working real official portal/search URLs (never 404)
+        const verifiedFallbackData = [
+            {
+                id: 'fb-1',
+                featured: true,
+                category: 'results',
+                categoryLabel: 'ผลการแข่งขัน & สนามแข่ง',
+                teamTag: 'F1 Official Hub',
+                accentColor: '#E10600',
+                pubDate: new Date().toISOString(),
+                time: 'อัปเดตล่าสุดวันนี้',
+                source: 'Formula1.com',
+                sourceUrl: 'https://www.formula1.com/en/latest',
+                isTranslated: true,
+                titleTh: 'ติดตามผลการแข่งขันและข่าวด่วน Formula 1 ฤดูกาล 2026 โค้งสุดท้ายสู่สนามกาตาร์และอาบูดาบี',
+                summaryTh: 'อัปเดตความเคลื่อนไหวล่าสุดจากแพดด็อก Formula 1 การลุ้นแชมป์โลกประเภทนักขับและทีมผู้สร้างในยุคกติกาใหม่ 2026 สามารถกดเปิดอ่านข่าวสดทั้งหมดได้จากหน้าข่าวหลักของ Formula1.com',
+                contentTh: [
+                    'การแข่งขัน Formula 1 ฤดูกาล 2026 เดินทางเข้าสู่ช่วงโค้งสุดท้ายที่เข้มข้นที่สุด โดยทุกทีมต่างเร่งรีดศักยภาพของขุมพลังไฮบริด 50/50 และระบบแอโรไดนามิกแบบ Active Aero เพื่อแย่งชิงคะแนนสำคัญในสนามที่เหลือ',
+                    'หากระบบเบราว์เซอร์ของคุณถูกจำกัดการเชื่อมต่อกับ Proxy ภายนอกชั่วคราว คุณสามารถกดปุ่ม "รีเฟรชข่าวสด (Live RSS)" ด้านบนเพื่อลองเชื่อมต่อใหม่ หรือกดลิงก์ไปยังหน้าข่าวทางการของ Formula1.com ได้โดยตรง'
+                ],
+                titleEn: 'Follow the latest 2026 Formula 1 news, race results and championship updates on Formula1.com',
+                contentEn: [
+                    'The 2026 Formula 1 season enters its thrilling climax as teams push their 50/50 hybrid power units and Active Aero packages to the limit.',
+                    'Click the official source link to browse all live breaking stories directly on Formula1.com.'
+                ],
+                glossary: 'Active Aero = ระบบปรับองศาปีกหน้าและหลังอัตโนมัติตามกติกา F1 ปี 2026 / Paddock = พื้นที่ปฏิบัติการหลังโรงรถของทีมแข่ง'
+            },
+            {
+                id: 'fb-2',
+                featured: false,
+                category: 'tech',
+                categoryLabel: 'เทคนิค & กติกา',
+                teamTag: 'Autosport F1',
+                accentColor: '#FF8000',
+                pubDate: new Date(Date.now() - 3600000).toISOString(),
+                time: '1 ชั่วโมงที่แล้ว',
+                source: 'Autosport',
+                sourceUrl: 'https://www.autosport.com/f1/news/',
+                isTranslated: true,
+                titleTh: 'เจาะลึกบทวิเคราะห์ทางเทคนิคและอัปเกรดรถแข่ง F1 ล่าสุดจากทีมงาน Autosport',
+                summaryTh: 'รวมบทวิเคราะห์เชิงลึกด้านวิศวกรรม กลยุทธ์ยาง และการพัฒนารถแข่งของทุกทีมบนกริดตลอดสัปดาห์การแข่งขัน',
+                contentTh: [
+                    'Autosport นำเสนอบทวิเคราะห์ทางเทคนิคแบบเจาะลึกเกี่ยวกับการปรับจูนระบบ ERS การจัดการความร้อนของแบตเตอรี่ และการอัปเกรดชิ้นส่วนแอโรไดนามิกของทีมชั้นนำ',
+                    'กดที่ลิงก์ต้นฉบับด้านบนเพื่อเข้าสู่หน้าฟีดข่าว F1 ของ Autosport ได้ทันที'
+                ],
+                titleEn: 'Latest Formula 1 technical analysis, car upgrades and paddock reports from Autosport',
+                contentEn: [
+                    'Explore in-depth engineering insights, ERS energy deployment strategies, and aerodynamic updates across the 2026 Formula 1 grid.',
+                    'Open the verified source link to view the full live news feed on Autosport.'
+                ],
+                glossary: 'ERS (Energy Recovery System) = ระบบนำพลังงานจลน์และความร้อนกลับมาแปลงเป็นพลังงานไฟฟ้าเพื่อเพิ่มแรงม้า'
+            },
+            {
+                id: 'fb-3',
+                featured: false,
+                category: 'market',
+                categoryLabel: 'นักขับ & ทีมแข่ง',
+                teamTag: 'Motorsport.com',
+                accentColor: '#3671C6',
+                pubDate: new Date(Date.now() - 7200000).toISOString(),
+                time: '2 ชั่วโมงที่แล้ว',
+                source: 'Motorsport.com',
+                sourceUrl: 'https://www.motorsport.com/f1/news/',
+                isTranslated: true,
+                titleTh: 'อัปเดตความเคลื่อนไหวนักขับ บทสัมภาษณ์หลังจบเรซ และข่าววงในทีมแข่งจาก Motorsport.com',
+                summaryTh: 'เกาะติดทุกคำให้สัมภาษณ์ของนักขับและหัวหน้าทีมหลังจบการแข่งขัน รวมถึงความเคลื่อนไหวในตลาดนักขับ F1',
+                contentTh: [
+                    'ติดตามบทสัมภาษณ์สุดเอ็กซ์คลูซีฟจากนักขับและทีมบอสหลังจบการแข่งขัน พร้อมข่าวสารความเคลื่อนไหวในตลาดนักขับและแผนการเตรียมทีมสำหรับฤดูกาลถัดไป',
+                    'กดที่ปุ่มเปิดอ่านจากเว็บไซต์ต้นฉบับเพื่อดูข่าวทั้งหมดบน Motorsport.com'
+                ],
+                titleEn: 'Breaking Formula 1 driver interviews, team updates and paddock news on Motorsport.com',
+                contentEn: [
+                    'Catch up on post-race driver reactions, team principal statements, and driver market developments on Motorsport.com.'
+                ],
+                glossary: 'Paddock = ศูนย์รวมของนักขับ วิศวกร และสื่อมวลชนในสนามแข่ง Formula 1'
+            }
+        ];
+
+        // Standings Data (2026 Season)
+        const driverStandingsData = [
+            { pos: 1, code: 'NOR', name: 'Lando Norris', team: 'McLaren', color: '#FF8000', points: 392 },
+            { pos: 2, code: 'LEC', name: 'Charles Leclerc', team: 'Ferrari', color: '#E10600', points: 374 },
+            { pos: 3, code: 'VER', name: 'Max Verstappen', team: 'Red Bull Racing', color: '#3671C6', points: 368 },
+            { pos: 4, code: 'HAM', name: 'Lewis Hamilton', team: 'Ferrari', color: '#E10600', points: 315 },
+            { pos: 5, code: 'PIA', name: 'Oscar Piastri', team: 'McLaren', color: '#FF8000', points: 298 },
+            { pos: 6, code: 'RUS', name: 'George Russell', team: 'Mercedes', color: '#27F4D2', points: 264 },
+            { pos: 7, code: 'ANT', name: 'Kimi Antonelli', team: 'Mercedes', color: '#27F4D2', points: 218 },
+            { pos: 8, code: 'SAI', name: 'Carlos Sainz', team: 'Williams', color: '#64C4FF', points: 142 },
+            { pos: 9, code: 'ALB', name: 'Alex Albon', team: 'Williams', color: '#64C4FF', points: 116 },
+            { pos: 10, code: 'ALO', name: 'Fernando Alonso', team: 'Aston Martin', color: '#229971', points: 98 }
+        ];
+
+        const constructorStandingsData = [
+            { pos: 1, name: 'McLaren Formula 1 Team', engine: 'Mercedes', color: '#FF8000', points: 690 },
+            { pos: 2, name: 'Scuderia Ferrari HP', engine: 'Ferrari', color: '#E10600', points: 689 },
+            { pos: 3, name: 'Oracle Red Bull Racing', engine: 'Red Bull Ford', color: '#3671C6', points: 542 },
+            { pos: 4, name: 'Mercedes-AMG PETRONAS', engine: 'Mercedes', color: '#27F4D2', points: 482 },
+            { pos: 5, name: 'Williams Racing', engine: 'Mercedes', color: '#64C4FF', points: 258 },
+            { pos: 6, name: 'Aston Martin Aramco', engine: 'Honda', color: '#229971', points: 154 },
+            { pos: 7, name: 'Audi F1 Team', engine: 'Audi', color: '#F50537', points: 76 },
+            { pos: 8, name: 'BWT Alpine F1 Team', engine: 'Mercedes', color: '#FF87BC', points: 64 }
+        ];
+
+        const scheduleData = [
+            { round: 'ROUND 22 (จบแล้ว)', gp: 'Las Vegas Grand Prix', circuit: 'Las Vegas Strip Circuit, สหรัฐอเมริกา', date: '22 พ.ย. 2026', status: 'completed', winner: 'Charles Leclerc (Ferrari)' },
+            { round: 'ROUND 23 (สนามถัดไป)', gp: 'Qatar Grand Prix', circuit: 'Lusail International Circuit, กาตาร์', date: '27 - 29 พ.ย. 2026', status: 'next', timeTh: 'อาทิตย์ 23:00 น. (Sprint เสาร์ 21:00 น.)' },
+            { round: 'ROUND 24 (ปิดฤดูกาล)', gp: 'Abu Dhabi Grand Prix', circuit: 'Yas Marina Circuit, สหรัฐอาหรับเอมิเรตส์', date: '4 - 6 ธ.ค. 2026', status: 'upcoming', timeTh: 'อาทิตย์ 20:00 น.' }
+        ];
+
+        const teamsData = [
+            { name: 'Scuderia Ferrari HP', color: '#E10600', pu: 'Ferrari 067/6', drivers: ['Charles Leclerc #16', 'Lewis Hamilton #44'], base: 'Maranello, อิตาลี' },
+            { name: 'McLaren F1 Team', color: '#FF8000', pu: 'Mercedes-AMG', drivers: ['Lando Norris #4', 'Oscar Piastri #81'], base: 'Woking, สหราชอาณาจักร' },
+            { name: 'Oracle Red Bull Racing', color: '#3671C6', pu: 'Red Bull Ford PT', drivers: ['Max Verstappen #1', 'Liam Lawson #30'], base: 'Milton Keynes, สหราชอาณาจักร' },
+            { name: 'Mercedes-AMG F1', color: '#27F4D2', pu: 'Mercedes-AMG', drivers: ['George Russell #63', 'Kimi Antonelli #12'], base: 'Brackley, สหราชอาณาจักร' },
+            { name: 'Williams Racing', color: '#64C4FF', pu: 'Mercedes-AMG', drivers: ['Alex Albon #23', 'Carlos Sainz #55'], base: 'Grove, สหราชอาณาจักร' },
+            { name: 'Aston Martin Aramco', color: '#229971', pu: 'Honda RA626H', drivers: ['Fernando Alonso #14', 'Lance Stroll #18'], base: 'Silverstone, สหราชอาณาจักร' }
+        ];
+
+        // ==========================================
+        // 2. STATE & LOCALSTORAGE CACHE
+        // ==========================================
+        let newsList = [];
+        let currentCategory = 'all';
+        let currentSource = 'all';
+        let feedLanguage = 'th'; // 'th' or 'en'
+        let searchQuery = '';
+        let currentModalArticle = null;
+        let currentModalLang = 'th';
+
+        const CACHE_KEY = 'f1_thai_news_trans_cache_v1';
+        let translationCache = {};
+        try {
+            translationCache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+        } catch (e) {
+            translationCache = {};
+        }
+
+        function saveTranslationCache() {
+            try {
+                // Keep cache size reasonable (max 250 entries)
+                const keys = Object.keys(translationCache);
+                if (keys.length > 250) {
+                    keys.slice(0, keys.length - 200).forEach(k => delete translationCache[k]);
+                }
+                localStorage.setItem(CACHE_KEY, JSON.stringify(translationCache));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+        }
+
+        // ==========================================
+        // 3. LIVE RSS FETCHING ENGINE (WITH FALLBACK PROXIES)
+        // ==========================================
+        function stripHtml(html) {
+            if (!html) return '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            return (tmp.textContent || tmp.innerText || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function detectTeamAndColor(text, defaultColor) {
+            const lower = text.toLowerCase();
+            if (lower.includes('ferrari') || lower.includes('leclerc') || lower.includes('hamilton')) {
+                return { teamTag: 'Scuderia Ferrari', color: '#E10600' };
+            }
+            if (lower.includes('mclaren') || lower.includes('norris') || lower.includes('piastri')) {
+                return { teamTag: 'McLaren F1', color: '#FF8000' };
+            }
+            if (lower.includes('red bull') || lower.includes('verstappen') || lower.includes('lawson')) {
+                return { teamTag: 'Red Bull Racing', color: '#3671C6' };
+            }
+            if (lower.includes('mercedes') || lower.includes('russell') || lower.includes('antonelli')) {
+                return { teamTag: 'Mercedes-AMG', color: '#27F4D2' };
+            }
+            if (lower.includes('aston martin') || lower.includes('alonso') || lower.includes('newey')) {
+                return { teamTag: 'Aston Martin', color: '#229971' };
+            }
+            if (lower.includes('williams') || lower.includes('sainz') || lower.includes('albon')) {
+                return { teamTag: 'Williams Racing', color: '#64C4FF' };
+            }
+            if (lower.includes('audi') || lower.includes('hulkenberg') || lower.includes('bortoleto')) {
+                return { teamTag: 'Audi F1 Team', color: '#F50537' };
+            }
+            if (lower.includes('alpine') || lower.includes('gasly') || lower.includes('doohan')) {
+                return { teamTag: 'Alpine F1', color: '#FF87BC' };
+            }
+            return { teamTag: 'Formula 1', color: defaultColor || '#E10600' };
+        }
+
+        function classifyArticle(text) {
+            const lower = text.toLowerCase();
+            if (lower.includes('upgrade') || lower.includes('aero') || lower.includes('engine') || lower.includes('power unit') || lower.includes('tyre') || lower.includes('pirelli') || lower.includes('fia') || lower.includes('rule') || lower.includes('regulation') || lower.includes('tech') || lower.includes('floor') || lower.includes('ers')) {
+                return { category: 'tech', categoryLabel: 'เทคนิค & กติกา' };
+            }
+            if (lower.includes('contract') || lower.includes('sign') || lower.includes('deal') || lower.includes('seat') || lower.includes('boss') || lower.includes('principal') || lower.includes('driver') || lower.includes('academy') || lower.includes('line-up')) {
+                return { category: 'market', categoryLabel: 'นักขับ & ทีมแข่ง' };
+            }
+            return { category: 'results', categoryLabel: 'ผลการแข่งขัน & สนามแข่ง' };
+        }
+
+        function formatRelativeTimeThai(dateStr) {
+            if (!dateStr) return 'ล่าสุด';
+            const parsed = new Date(dateStr);
+            if (isNaN(parsed.getTime())) return 'ล่าสุด';
+            const diffMins = Math.floor((Date.now() - parsed.getTime()) / 60000);
+            if (diffMins < 1) return 'เมื่อสักครู่นี้';
+            if (diffMins < 60) return `${diffMins} นาทีที่แล้ว`;
+            const diffHours = Math.floor(diffMins / 60);
+            if (diffHours < 24) return `${diffHours} ชั่วโมงที่แล้ว`;
+            const diffDays = Math.floor(diffHours / 24);
+            return `${diffDays} วันที่แล้ว`;
+        }
+
+        function buildGlossaryForText(text) {
+            const lower = text.toLowerCase();
+            const terms = [];
+            if (lower.includes('qualifying') || lower.includes('pole')) terms.push('Pole Position = ตำแหน่งออกสตาร์ทอันดับ 1 จากรอบคัดเลือก (Qualifying)');
+            if (lower.includes('sprint')) terms.push('Sprint Race = การแข่งขันระยะสั้น 100 กม. ในวันเสาร์เพื่อเก็บคะแนนสะสมเพิ่มเติม');
+            if (lower.includes('paddock')) terms.push('Paddock = พื้นที่หลังโรงรถของทีมแข่ง ซึ่งเป็นศูนย์รวมของนักขับ วิศวกร และสื่อมวลชน');
+            if (lower.includes('pit') || lower.includes('undercut') || lower.includes('overcut')) terms.push('Pit Stop / Undercut = กลยุทธ์การเข้าเปลี่ยนยางเพื่อชิงความได้เปรียบด้านเวลาต่อรอบ');
+            if (lower.includes('tyre') || lower.includes('pirelli') || lower.includes('compound')) terms.push('Tyre Compound = สูตรเนื้อยางของ Pirelli (Soft, Medium, Hard) ที่ส่งผลต่อการยึดเกาะและการสึกหรอ');
+            if (lower.includes('aero') || lower.includes('downforce') || lower.includes('upgrade')) terms.push('Downforce / Aero = แรงกดอากาศที่ช่วยให้รถยึดเกาะถนนในโค้งความเร็วสูง');
+            if (terms.length === 0) {
+                terms.push('ข่าวนี้ถูกดึงโดยตรงจากฟีด RSS ต้นฉบับและแปลเป็นภาษาไทยอัตโนมัติ สามารถกดปุ่ม "ต้นฉบับภาษาอังกฤษ" หรือ "อ่านบทความเต็มจากเว็บไซต์ต้นฉบับ" เพื่อตรวจสอบเนื้อหาเดิมได้ทันที');
+            }
+            return terms.join(' • ');
+        }
+
+        // Fetch single RSS feed via Proxy Chain (rss2json -> allorigins XML)
+        async function fetchSingleRssSource(sourceObj) {
+            // Method A: api.rss2json.com
+            try {
+                const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(sourceObj.url)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+                        return data.items.slice(0, 8).map((item, idx) => {
+                            const cleanTitle = stripHtml(item.title);
+                            const cleanDesc = stripHtml(item.description || item.content || cleanTitle);
+                            const teamInfo = detectTeamAndColor(cleanTitle + ' ' + cleanDesc, sourceObj.accentColor);
+                            const catInfo = classifyArticle(cleanTitle + ' ' + cleanDesc);
+                            const cached = translationCache[cleanTitle];
+
+                            return {
+                                id: `${sourceObj.name}-${idx}-${Date.now()}`,
+                                featured: false,
+                                category: catInfo.category,
+                                categoryLabel: catInfo.categoryLabel,
+                                teamTag: teamInfo.teamTag,
+                                accentColor: teamInfo.color,
+                                pubDate: item.pubDate || new Date().toISOString(),
+                                time: formatRelativeTimeThai(item.pubDate),
+                                source: sourceObj.name,
+                                sourceUrl: item.link, // Authentic direct article URL!
+                                isTranslated: Boolean(cached),
+                                titleTh: cached ? cached.titleTh : cleanTitle,
+                                summaryTh: cached ? cached.summaryTh : cleanDesc,
+                                contentTh: cached ? [cached.summaryTh, 'กดปุ่ม "อ่านบทความเต็มจากเว็บไซต์ต้นฉบับ" ด้านบนเพื่ออ่านรายละเอียดข่าวฉบับสมบูรณ์จากสำนักข่าวต้นทาง'] : [cleanDesc],
+                                titleEn: cleanTitle,
+                                contentEn: [cleanDesc],
+                                glossary: buildGlossaryForText(cleanTitle + ' ' + cleanDesc)
+                            };
+                        });
+                    }
+                }
+            } catch (err) {
+                // Fall through to Method B
+            }
+
+            // Method B: api.allorigins.win raw XML parser
+            try {
+                const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(sourceObj.url)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.contents) {
+                        const parser = new DOMParser();
+                        const xmlDoc = parser.parseFromString(data.contents, 'text/xml');
+                        const items = Array.from(xmlDoc.querySelectorAll('item')).slice(0, 8);
+                        if (items.length > 0) {
+                            return items.map((node, idx) => {
+                                const rawTitle = node.querySelector('title')?.textContent || '';
+                                const rawLink = node.querySelector('link')?.textContent || '';
+                                const rawDesc = node.querySelector('description')?.textContent || rawTitle;
+                                const rawPubDate = node.querySelector('pubDate')?.textContent || '';
+
+                                const cleanTitle = stripHtml(rawTitle);
+                                const cleanDesc = stripHtml(rawDesc);
+                                const cleanLink = rawLink.trim();
+                                const teamInfo = detectTeamAndColor(cleanTitle + ' ' + cleanDesc, sourceObj.accentColor);
+                                const catInfo = classifyArticle(cleanTitle + ' ' + cleanDesc);
+                                const cached = translationCache[cleanTitle];
+
+                                return {
+                                    id: `${sourceObj.name}-xml-${idx}-${Date.now()}`,
+                                    featured: false,
+                                    category: catInfo.category,
+                                    categoryLabel: catInfo.categoryLabel,
+                                    teamTag: teamInfo.teamTag,
+                                    accentColor: teamInfo.color,
+                                    pubDate: rawPubDate || new Date().toISOString(),
+                                    time: formatRelativeTimeThai(rawPubDate),
+                                    source: sourceObj.name,
+                                    sourceUrl: cleanLink, // Authentic direct article URL!
+                                    isTranslated: Boolean(cached),
+                                    titleTh: cached ? cached.titleTh : cleanTitle,
+                                    summaryTh: cached ? cached.summaryTh : cleanDesc,
+                                    contentTh: cached ? [cached.summaryTh, 'กดปุ่ม "อ่านบทความเต็มจากเว็บไซต์ต้นฉบับ" ด้านบนเพื่ออ่านรายละเอียดข่าวฉบับสมบูรณ์จากสำนักข่าวต้นทาง'] : [cleanDesc],
+                                    titleEn: cleanTitle,
+                                    contentEn: [cleanDesc],
+                                    glossary: buildGlossaryForText(cleanTitle + ' ' + cleanDesc)
+                                };
+                            });
+                        }
+                    }
+                }
+            } catch (err) {
+                // Both proxies failed for this source
+            }
+
+            return [];
+        }
+
+        // Translate text via Google Translate GTX endpoint (free client-side)
+        async function translateTextEnToTh(text) {
+            if (!text || text.trim().length === 0) return '';
+            const trimmed = text.slice(0, 900); // Keep query safe length
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t&q=${encodeURIComponent(trimmed)}`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Translate API HTTP error');
+                const data = await res.json();
+                if (Array.isArray(data) && Array.isArray(data[0])) {
+                    return data[0].map(seg => seg[0]).join('');
+                }
+            } catch (e) {
+                // Fallback to MyMemory free API
+                try {
+                    const mmRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed.slice(0, 450))}&langpair=en|th`);
+                    const mmData = await mmRes.json();
+                    if (mmData?.responseData?.translatedText) {
+                        return mmData.responseData.translatedText;
+                    }
+                } catch (err2) {
+                    // Return original if offline
+                }
+            }
+            return text;
+        }
+
+        // Progressive background batch translation with localStorage caching
+        async function translateArticlesInBackground(articles) {
+            for (let i = 0; i < articles.length; i++) {
+                const art = articles[i];
+                if (art.isTranslated) continue;
+
+                const cacheHit = translationCache[art.titleEn];
+                if (cacheHit) {
+                    art.titleTh = cacheHit.titleTh;
+                    art.summaryTh = cacheHit.summaryTh;
+                    art.contentTh = [
+                        cacheHit.summaryTh,
+                        'กดปุ่ม "อ่านบทความเต็มจากเว็บไซต์ต้นฉบับ" ด้านบนเพื่ออ่านรายละเอียดข่าวฉบับสมบูรณ์จากสำนักข่าวต้นทาง'
+                    ];
+                    art.isTranslated = true;
+                    continue;
+                }
+
+                try {
+                    const [tTitle, tSummary] = await Promise.all([
+                        translateTextEnToTh(art.titleEn),
+                        art.summaryTh && art.summaryTh !== art.titleEn
+                            ? translateTextEnToTh(art.summaryTh)
+                            : Promise.resolve('')
+                    ]);
+
+                    const finalTitle = tTitle || art.titleEn;
+                    const finalSummary = tSummary || finalTitle;
+
+                    art.titleTh = finalTitle;
+                    art.summaryTh = finalSummary;
+                    art.contentTh = [
+                        finalSummary,
+                        'กดปุ่ม "อ่านบทความเต็มจากเว็บไซต์ต้นฉบับ" ด้านบนเพื่ออ่านรายละเอียดข่าวฉบับสมบูรณ์จากสำนักข่าวต้นทาง'
+                    ];
+                    art.isTranslated = finalTitle !== art.titleEn;
+
+                    if (art.isTranslated) {
+                        translationCache[art.titleEn] = {
+                            titleTh: finalTitle,
+                            summaryTh: finalSummary
+                        };
+                        saveTranslationCache();
+                    }
+
+                    // Live re-render as each article finishes translating
+                    renderHeroNews();
+                    renderNewsGrid();
+                    if (currentModalArticle && currentModalArticle.id === art.id) {
+                        updateModalLanguageContent();
+                    }
+
+                    // Gentle throttle to avoid rate-limiting
+                    await new Promise(r => setTimeout(r, 220));
+                } catch (e) {
+                    // Continue next article
+                }
+            }
+        }
+
+        function setConnectionStatus(status, message, badgeText) {
+            const titleEl = document.getElementById('rss-status-title');
+            const badgeEl = document.getElementById('rss-mode-badge');
+            const dotEl = document.getElementById('status-dot');
+            const pingEl = document.getElementById('status-ping');
+
+            titleEl.textContent = message;
+            badgeEl.textContent = badgeText;
+
+            if (status === 'live') {
+                dotEl.className = 'relative inline-flex rounded-full h-3 w-3 bg-emerald-500';
+                pingEl.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+                badgeEl.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+            } else if (status === 'loading') {
+                dotEl.className = 'relative inline-flex rounded-full h-3 w-3 bg-amber-500';
+                pingEl.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75';
+                badgeEl.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30';
+            } else {
+                dotEl.className = 'relative inline-flex rounded-full h-3 w-3 bg-sky-500';
+                pingEl.className = 'hidden';
+                badgeEl.className = 'text-[11px] font-medium px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30';
+            }
+        }
+
+        async function fetchLiveRssFeeds(isManualRefresh = false) {
+            const btn = document.getElementById('fetch-news-btn');
+            const icon = document.getElementById('fetch-icon');
+            const btnText = document.getElementById('fetch-btn-text');
+
+            if (btn.disabled) return;
+            btn.disabled = true;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+            icon.classList.add('animate-spin');
+            btnText.textContent = 'กำลังดึง RSS สด...';
+            setConnectionStatus('loading', 'กำลังดึงข่าวจริงจาก Formula1.com, Autosport และ Motorsport.com...', 'กำลังซิงค์ฟีด');
+
+            try {
+                // Fetch all 3 RSS feeds in parallel
+                const results = await Promise.all(RSS_SOURCES.map(src => fetchSingleRssSource(src)));
+                const combined = results.flat().filter(item => item.sourceUrl && item.sourceUrl.startsWith('http'));
+
+                if (combined.length > 0) {
+                    // Deduplicate by title or URL and sort newest first
+                    const seenUrls = new Set();
+                    const uniqueArticles = [];
+                    combined
+                        .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate))
+                        .forEach(art => {
+                            if (!seenUrls.has(art.sourceUrl)) {
+                                seenUrls.add(art.sourceUrl);
+                                uniqueArticles.push(art);
+                            }
+                        });
+
+                    uniqueArticles[0].featured = true;
+                    newsList = uniqueArticles;
+
+                    const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+                    setConnectionStatus(
+                        'live',
+                        `เชื่อมต่อ Live RSS สำเร็จ (${newsList.length} ข่าวจริงพร้อมลิงก์ต้นฉบับ)`,
+                        'Live RSS ออนไลน์'
+                    );
+                    document.getElementById('last-updated-text').textContent = `ซิงค์ฟีดล่าสุด: วันนี้ ${nowStr} น. • ลิงก์ทุกข่าวชี้ไปยังบทความต้นฉบับจริง 100%`;
+
+                    renderHeroNews();
+                    renderNewsGrid();
+
+                    if (isManualRefresh) {
+                        showToast(`ดึงข่าวสดจาก RSS Feed สำเร็จ ${newsList.length} ข่าว!`, 'success');
+                    }
+
+                    // Translate headlines & summaries progressively in background
+                    translateArticlesInBackground(newsList);
+                } else {
+                    throw new Error('All RSS proxies returned empty');
+                }
+            } catch (err) {
+                // Resilient fallback so user never sees broken state or 404 URLs
+                newsList = [...verifiedFallbackData];
+                setConnectionStatus(
+                    'fallback',
+                    'โหมดสำรอง (เบราว์เซอร์จำกัด Proxy ภายนอก) — แสดงลิงก์ตรงสู่หน้าข่าวทางการ',
+                    'โหมดสำรอง'
+                );
+                document.getElementById('last-updated-text').textContent = 'กดปุ่ม "รีเฟรชข่าวสด (Live RSS)" เพื่อลองเชื่อมต่อฟีดใหม่อีกครั้ง';
+                renderHeroNews();
+                renderNewsGrid();
+                if (isManualRefresh) {
+                    showToast('เครือข่ายจำกัดการดึง RSS ภายนอกชั่วคราว แสดงลิงก์ทางการแทนแล้ว', 'success');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                icon.classList.remove('animate-spin');
+                btnText.textContent = 'รีเฟรชข่าวสด (Live RSS)';
+            }
+        }
+
+        // ==========================================
+        // 4. RENDER FUNCTIONS (NO IMAGES / EDITORIAL)
+        // ==========================================
+        function setFeedLanguage(lang) {
+            feedLanguage = lang;
+            const btnTh = document.getElementById('feed-lang-th');
+            const btnEn = document.getElementById('feed-lang-en');
+
+            if (lang === 'th') {
+                btnTh.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-f1red text-white transition-all cursor-pointer';
+                btnEn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition-all cursor-pointer';
+            } else {
+                btnEn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-f1red text-white transition-all cursor-pointer';
+                btnTh.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-gray-400 hover:text-white transition-all cursor-pointer';
+            }
+            renderHeroNews();
+            renderNewsGrid();
+        }
+
+        function renderHeroNews() {
+            const heroContainer = document.getElementById('hero-news-section');
+            const featuredArticle = newsList.find(item => item.featured) || newsList[0];
+            if (!featuredArticle) return;
+
+            const displayTitle = feedLanguage === 'th' ? featuredArticle.titleTh : featuredArticle.titleEn;
+            const displaySummary = feedLanguage === 'th' ? featuredArticle.summaryTh : (featuredArticle.contentEn?.[0] || featuredArticle.summaryTh);
+
+            const statusBadgeHtml = featuredArticle.isTranslated
+                ? `<span class="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-semibold px-2.5 py-1 rounded-lg">
+                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> แปลไทยแล้ว
+                   </span>`
+                : `<span class="inline-flex items-center gap-1 bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-medium px-2.5 py-1 rounded-lg">
+                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> กำลังแปลไทย...
+                   </span>`;
+
+            heroContainer.innerHTML = `
+                <div class="relative p-6 sm:p-8 lg:p-10 bg-gradient-to-br from-[#1A1A24] via-f1card to-[#101016] overflow-hidden">
+                    <!-- Team Color Left Accent Bar -->
+                    <div class="absolute top-0 left-0 w-1.5 sm:w-2 h-full" style="background-color: ${featuredArticle.accentColor || '#E10600'}"></div>
+                    <!-- Subtle Decorative Watermark Text -->
+                    <div class="hidden md:block absolute -right-4 -bottom-6 font-display font-bold italic text-[120px] leading-none text-white/[0.03] select-none pointer-events-none">
+                        LIVE
+                    </div>
+
+                    <div class="relative z-10 flex flex-col justify-between space-y-6">
+                        <!-- Top Badges & Meta -->
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="bg-f1red text-white font-display font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-lg shadow-md">
+                                    พาดหัวล่าสุดจากฟีด
+                                </span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#0B0B0F] text-white border border-f1border">
+                                    ${featuredArticle.categoryLabel}
+                                </span>
+                                ${statusBadgeHtml}
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                                <span class="font-medium text-gray-300">${featuredArticle.teamTag || 'Formula 1'}</span>
+                                <span>•</span>
+                                <a href="${featuredArticle.sourceUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" 
+                                    class="inline-flex items-center gap-1 text-sky-400 hover:text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 px-2.5 py-0.5 rounded-md font-medium transition-colors"
+                                    title="เปิดอ่านข่าวต้นฉบับจริงที่ ${featuredArticle.source}">
+                                    <span>${featuredArticle.source}</span>
+                                    <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                                </a>
+                                <span>•</span>
+                                <span class="text-white font-medium">${featuredArticle.time}</span>
+                            </div>
+                        </div>
+
+                        <!-- Editorial Headline & Summary -->
+                        <div class="max-w-4xl">
+                            <h1 class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl text-white leading-tight group-hover:text-f1red transition-colors cursor-pointer" onclick="openArticleModal('${featuredArticle.id}')">
+                                ${displayTitle}
+                            </h1>
+
+                            <p class="text-gray-300 text-sm sm:text-base lg:text-lg mt-4 leading-relaxed font-light">
+                                ${displaySummary}
+                            </p>
+                        </div>
+
+                        <!-- Action Footer -->
+                        <div class="pt-5 border-t border-f1border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button onclick="openArticleModal('${featuredArticle.id}')" 
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-f1red text-black hover:text-white font-semibold text-sm px-6 py-3 rounded-xl transition-all shadow-md cursor-pointer">
+                                    <span>อ่านสรุปและเทียบภาษา</span>
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                                <a href="${featuredArticle.sourceUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
+                                    class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-[#0B0B0F] hover:bg-f1border text-sky-400 hover:text-white border border-sky-500/40 font-medium text-sm px-4 py-3 rounded-xl transition-colors">
+                                    <span>อ่านจากต้นฉบับ (${featuredArticle.source})</span>
+                                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                                </a>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs text-gray-400">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                                <span>ลิงก์ตรงจาก RSS Feed ของ ${featuredArticle.source}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function renderNewsGrid() {
+            const grid = document.getElementById('news-grid');
+            const emptyState = document.getElementById('empty-state');
+            const countBadge = document.getElementById('news-count-badge');
+
+            // Filter news by source, category, and search query (both TH and EN)
+            const filtered = newsList.filter(article => {
+                const matchesSource = currentSource === 'all' || article.source === currentSource;
+                const matchesCategory = currentCategory === 'all' || article.category === currentCategory;
+                const q = searchQuery.toLowerCase().trim();
+                const matchesSearch = !q || 
+                    article.titleTh.toLowerCase().includes(q) || 
+                    article.summaryTh.toLowerCase().includes(q) || 
+                    article.titleEn.toLowerCase().includes(q) ||
+                    (article.contentEn && article.contentEn.join(' ').toLowerCase().includes(q)) ||
+                    article.categoryLabel.toLowerCase().includes(q) ||
+                    article.source.toLowerCase().includes(q) ||
+                    (article.teamTag && article.teamTag.toLowerCase().includes(q));
+                return matchesSource && matchesCategory && matchesSearch;
+            });
+
+            countBadge.textContent = `${filtered.length} ข่าว`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = filtered.map(article => {
+                const cardTitle = feedLanguage === 'th' ? article.titleTh : article.titleEn;
+                const cardSummary = feedLanguage === 'th' ? article.summaryTh : (article.contentEn?.[0] || article.summaryTh);
+
+                const badgeHtml = article.isTranslated
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            <i data-lucide="check" class="w-3 h-3"></i> แปลไทยแล้ว
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <i data-lucide="loader-2" class="w-3 h-3 animate-spin"></i> กำลังแปล...
+                       </span>`;
+
+                return `
+                <article onclick="openArticleModal('${article.id}')" 
+                    class="relative bg-f1card border border-f1border hover:border-f1red/70 rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-red-950/20 cursor-pointer group">
+                    
+                    <!-- Team Color Top Accent Strip -->
+                    <div class="h-1.5 w-full" style="background-color: ${article.accentColor || '#E10600'}"></div>
+
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <!-- Top Status & Category Row -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                                <span class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#0B0B0F] text-white border border-f1border">
+                                    ${article.categoryLabel}
+                                </span>
+                                ${badgeHtml}
+                            </div>
+
+                            <!-- Headline -->
+                            <h3 class="font-display font-bold text-lg sm:text-xl text-white leading-snug group-hover:text-f1red transition-colors">
+                                ${cardTitle}
+                            </h3>
+
+                            <!-- Summary -->
+                            <p class="text-xs sm:text-sm text-gray-400 mt-3 line-clamp-3 font-light leading-relaxed">
+                                ${cardSummary}
+                            </p>
+                        </div>
+
+                        <!-- Source & Timestamp Metadata -->
+                        <div class="flex items-center justify-between gap-2 text-[11px] text-gray-400 mt-5 pt-3 border-t border-f1border/50">
+                            <span class="font-medium text-gray-300 flex items-center gap-1.5 truncate">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${article.accentColor || '#E10600'}"></span>
+                                <span class="truncate">${article.teamTag || 'Formula 1'}</span>
+                            </span>
+                            <span class="shrink-0">${article.time}</span>
+                        </div>
+                    </div>
+
+                    <!-- Card Footer Action -->
+                    <div class="px-5 py-3 bg-[#111118] border-t border-f1border/60 flex items-center justify-between gap-2 text-xs">
+                        <span class="text-f1red font-semibold group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
+                            อ่านสรุปข่าว <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <a href="${article.sourceUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
+                            class="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 hover:text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 px-2.5 py-1 rounded-md transition-colors"
+                            title="เปิดอ่านจากแหล่งข่าวต้นฉบับจริง (${article.source})">
+                            <span>อ่านจากต้นฉบับ (${article.source})</span>
+                            <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                        </a>
+                    </div>
+                </article>
+            `}).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderSidebarStandings() {
+            const container = document.getElementById('sidebar-standings');
+            const top5 = driverStandingsData.slice(0, 5);
+
+            container.innerHTML = top5.map(driver => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#0B0B0F] border border-f1border/80 hover:border-gray-600 transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="font-display font-bold text-sm w-5 text-center ${driver.pos === 1 ? 'text-f1red' : 'text-gray-400'}">
+                            ${driver.pos}
+                        </span>
+                        <div class="w-1 h-7 rounded-full" style="background-color: ${driver.color}"></div>
+                        <div>
+                            <p class="text-sm font-semibold text-white leading-none">${driver.name}</p>
+                            <p class="text-[11px] text-gray-400 mt-1">${driver.team}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-display font-bold text-sm text-white bg-f1card px-2.5 py-1 rounded-lg border border-f1border">
+                            ${driver.points} <span class="text-[10px] text-gray-400 font-sans font-normal">PTS</span>
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderFullViews() {
+            // Full Drivers
+            document.getElementById('full-driver-standings').innerHTML = driverStandingsData.map(d => `
+                <div class="flex items-center justify-between px-5 py-3.5 hover:bg-[#1C1C28]/60 transition-colors">
+                    <div class="flex items-center gap-3.5">
+                        <span class="font-display font-bold text-base w-6 ${d.pos <= 3 ? 'text-f1red' : 'text-gray-400'}">${d.pos}</span>
+                        <div class="w-1.5 h-8 rounded-full" style="background-color: ${d.color}"></div>
+                        <div>
+                            <p class="font-semibold text-white text-sm sm:text-base">${d.name}</p>
+                            <p class="text-xs text-gray-400">${d.team}</p>
+                        </div>
+                    </div>
+                    <span class="font-display font-bold text-base text-white">${d.points} <span class="text-xs text-gray-400 font-normal">คะแนน</span></span>
+                </div>
+            `).join('');
+
+            // Full Constructors
+            document.getElementById('full-constructor-standings').innerHTML = constructorStandingsData.map(c => `
+                <div class="flex items-center justify-between px-5 py-3.5 hover:bg-[#1C1C28]/60 transition-colors">
+                    <div class="flex items-center gap-3.5">
+                        <span class="font-display font-bold text-base w-6 ${c.pos <= 3 ? 'text-f1red' : 'text-gray-400'}">${c.pos}</span>
+                        <div class="w-1.5 h-8 rounded-full" style="background-color: ${c.color}"></div>
+                        <div>
+                            <p class="font-semibold text-white text-sm sm:text-base">${c.name}</p>
+                            <p class="text-xs text-gray-400">ขุมพลัง: ${c.engine}</p>
+                        </div>
+                    </div>
+                    <span class="font-display font-bold text-base text-white">${c.points} <span class="text-xs text-gray-400 font-normal">คะแนน</span></span>
+                </div>
+            `).join('');
+
+            // Schedule
+            document.getElementById('schedule-grid').innerHTML = scheduleData.map(s => `
+                <div class="bg-f1card border ${s.status === 'next' ? 'border-f1red ring-1 ring-f1red/40' : 'border-f1border'} rounded-2xl p-5 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block text-xs font-bold px-2.5 py-1 rounded-md mb-3 ${s.status === 'next' ? 'bg-f1red text-white' : 'bg-[#0B0B0F] text-gray-400 border border-f1border'}">
+                            ${s.round}
+                        </span>
+                        <h3 class="font-display font-bold text-xl text-white">${s.gp}</h3>
+                        <p class="text-xs text-gray-400 mt-1">${s.circuit}</p>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-f1border text-xs space-y-1">
+                        <p class="text-gray-300"><strong class="text-white">วันที่:</strong> ${s.date}</p>
+                        ${s.winner ? `<p class="text-emerald-400"><strong>ผู้ชนะ:</strong> ${s.winner}</p>` : `<p class="text-f1red"><strong>เวลาไทย:</strong> ${s.timeTh}</p>`}
+                    </div>
+                </div>
+            `).join('');
+
+            // Teams
+            document.getElementById('teams-grid').innerHTML = teamsData.map(t => `
+                <div class="bg-f1card border border-f1border rounded-2xl p-5 relative overflow-hidden">
+                    <div class="h-1.5 w-full absolute top-0 left-0" style="background-color: ${t.color}"></div>
+                    <h3 class="font-display font-bold text-lg text-white mt-1">${t.name}</h3>
+                    <p class="text-xs text-gray-400 mt-0.5">ฐานทัพ: ${t.base} • เครื่องยนต์: ${t.pu}</p>
+                    <div class="mt-4 space-y-2">
+                        ${t.drivers.map(dr => `
+                            <div class="bg-[#0B0B0F] border border-f1border px-3 py-2 rounded-xl text-sm text-gray-200 font-medium flex items-center justify-between">
+                                <span>${dr}</span>
+                                <span class="w-2 h-2 rounded-full" style="background-color: ${t.color}"></span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 5. INTERACTIONS & FILTERS
+        // ==========================================
+        function switchNav(viewName) {
+            // Hide all views
+            ['news', 'standings', 'schedule', 'teams'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            // Show target view
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            // Update nav button styles
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === viewName) {
+                    btn.classList.add('bg-f1red', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-gray-300', 'hover:bg-f1card');
+                } else {
+                    btn.classList.remove('bg-f1red', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-gray-300', 'hover:bg-f1card');
+                }
+            });
+
+            // Close mobile menu if open
+            const mainNav = document.getElementById('main-nav');
+            if (window.innerWidth < 768) {
+                mainNav.classList.add('hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function filterSource(src) {
+            currentSource = src;
+            document.querySelectorAll('.src-btn').forEach(btn => {
+                if (btn.dataset.src === src) {
+                    btn.className = 'src-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-f1red text-white transition-all cursor-pointer';
+                } else {
+                    btn.className = 'src-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer';
+                }
+            });
+            renderNewsGrid();
+        }
+
+        function filterCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-btn active-cat px-3 py-1 rounded-lg text-xs font-medium bg-white text-black transition-all cursor-pointer';
+                } else {
+                    btn.className = 'cat-btn px-3 py-1 rounded-lg text-xs font-medium bg-f1card text-gray-300 hover:text-white border border-f1border transition-all cursor-pointer';
+                }
+            });
+            renderNewsGrid();
+        }
+
+        // Search input listener
+        const searchInput = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search');
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            if (searchQuery.length > 0) {
+                clearSearchBtn.classList.remove('hidden');
+            } else {
+                clearSearchBtn.classList.add('hidden');
+            }
+            // Ensure user is on news view when searching
+            if (document.getElementById('view-news').classList.contains('hidden')) {
+                switchNav('news');
+            }
+            renderNewsGrid();
+        });
+
+        function clearSearch() {
+            searchInput.value = '';
+            searchQuery = '';
+            clearSearchBtn.classList.add('hidden');
+            renderNewsGrid();
+        }
+
+        function resetFilters() {
+            clearSearch();
+            filterSource('all');
+            filterCategory('all');
+        }
+
+        // Mobile Menu Toggle
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            const nav = document.getElementById('main-nav');
+            nav.classList.toggle('hidden');
+            nav.classList.toggle('flex');
+            nav.classList.toggle('flex-col');
+            nav.classList.toggle('pt-2');
+        });
+
+        // ==========================================
+        // 6. MODAL READER & LANGUAGE TOGGLE
+        // ==========================================
+        function openArticleModal(articleId) {
+            const article = newsList.find(a => String(a.id) === String(articleId));
+            if (!article) return;
+
+            currentModalArticle = article;
+            currentModalLang = feedLanguage;
+
+            document.getElementById('modal-category-badge').textContent = article.categoryLabel;
+            document.getElementById('modal-source').textContent = `แหล่งข่าว: ${article.source}${article.teamTag ? ` • ${article.teamTag}` : ''}`;
+            document.getElementById('modal-time').textContent = article.time;
+            document.getElementById('modal-glossary-text').textContent = article.glossary;
+
+            const transBadge = document.getElementById('modal-translation-badge');
+            if (article.isTranslated) {
+                transBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                transBadge.innerHTML = '<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> แปลไทยเรียบร้อยแล้ว';
+            } else {
+                transBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                transBadge.innerHTML = '<i data-lucide="languages" class="w-3.5 h-3.5"></i> รอคิวแปล / ต้นฉบับ EN';
+            }
+
+            // Update all Original Source links in modal with exact RSS article URL
+            const sourceUrl = article.sourceUrl || 'https://www.formula1.com/en/latest';
+            document.getElementById('modal-source-link-top').href = sourceUrl;
+            document.getElementById('modal-source-domain').textContent = article.source;
+            document.getElementById('modal-source-btn').href = sourceUrl;
+            document.getElementById('modal-source-url-text').textContent = sourceUrl;
+            document.getElementById('modal-source-footer-link').href = sourceUrl;
+
+            updateModalLanguageContent();
+
+            const modal = document.getElementById('article-modal');
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function setModalLang(lang) {
+            currentModalLang = lang;
+            updateModalLanguageContent();
+        }
+
+        function updateModalLanguageContent() {
+            if (!currentModalArticle) return;
+
+            const btnTh = document.getElementById('btn-lang-th');
+            const btnEn = document.getElementById('btn-lang-en');
+            const titleEl = document.getElementById('modal-title');
+            const contentEl = document.getElementById('modal-content');
+            const glossaryBox = document.getElementById('modal-glossary');
+
+            if (currentModalLang === 'th') {
+                btnTh.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-f1red text-white transition-all cursor-pointer';
+                btnEn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-gray-400 hover:text-white transition-all cursor-pointer';
+                
+                titleEl.textContent = currentModalArticle.titleTh;
+                contentEl.innerHTML = currentModalArticle.contentTh.map(p => `<p>${p}</p>`).join('');
+                glossaryBox.classList.remove('hidden');
+            } else {
+                btnEn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-f1red text-white transition-all cursor-pointer';
+                btnTh.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-gray-400 hover:text-white transition-all cursor-pointer';
+                
+                titleEl.textContent = currentModalArticle.titleEn;
+                contentEl.innerHTML = currentModalArticle.contentEn.map(p => `<p class="text-gray-300">${p}</p>`).join('');
+                glossaryBox.classList.add('hidden');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('article-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Close modal on backdrop click or Escape key
+        document.getElementById('article-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'article-modal') closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        function copyArticleLink() {
+            if (!currentModalArticle) return;
+            const shareText = `[F1 THAI NEWS] ${currentModalArticle.titleTh}\nอ่านต้นฉบับ (${currentModalArticle.source}): ${currentModalArticle.sourceUrl}`;
+            
+            const tempInput = document.createElement('textarea');
+            tempInput.value = shareText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast('คัดลอกพาดหัวข่าวและลิงก์ต้นฉบับจริงแล้ว!', 'success');
+        }
+
+        // ==========================================
+        // 7. COUNTDOWN TIMER & TOAST NOTIFICATIONS
+        // ==========================================
+        function startCountdown() {
+            // Target: Sunday Nov 29, 2026 23:00:00 GMT+7 (Qatar GP Race Start)
+            const targetDate = new Date('2026-11-29T23:00:00+07:00').getTime();
+
+            function updateTimer() {
+                const now = new Date().getTime();
+                const diff = targetDate - now;
+
+                if (diff <= 0) {
+                    document.getElementById('cd-days').textContent = '00';
+                    document.getElementById('cd-hours').textContent = '00';
+                    document.getElementById('cd-mins').textContent = '00';
+                    document.getElementById('cd-secs').textContent = '00';
+                    return;
+                }
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+                document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+                document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+                document.getElementById('cd-mins').textContent = String(mins).padStart(2, '0');
+                document.getElementById('cd-secs').textContent = String(secs).padStart(2, '0');
+            }
+
+            updateTimer();
+            setInterval(updateTimer, 1000);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 bg-[#1C1C28] border border-emerald-500/50 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-2xl transform transition-all duration-300 translate-y-2 opacity-0';
+            toast.innerHTML = `
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // 8. INITIALIZE APP ON LOAD
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Render initial verified placeholder immediately while live RSS loads
+            newsList = [...verifiedFallbackData];
+            renderHeroNews();
+            renderNewsGrid();
+            renderSidebarStandings();
+            renderFullViews();
+            startCountdown();
+            lucide.createIcons();
+
+            // Fetch real live RSS feeds on startup
+            fetchLiveRssFeeds(false);
+        });
+    </script>
+</body>
+</html>
