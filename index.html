@@ -524,6 +524,7 @@
   .sub-error-note {
     font-size: 11px;
     color: #ff6b6b;
+    word-break: break-word;
   }
   .empty-msg {
     color: var(--text-muted);
@@ -830,24 +831,29 @@ const statusText = document.getElementById("statusText");
 const groqKeyInput = document.getElementById("groqKeyInput");
 const groqStatus = document.getElementById("groqStatus");
 
-// Restore saved Groq API Key
+// Restore saved Groq API Key (and clear accidentally pasted masked keys with "...")
 const savedGroqKey = localStorage.getItem("f1_groq_api_key") || "";
-if (savedGroqKey) {
+if (savedGroqKey && !savedGroqKey.includes("...")) {
   groqKeyInput.value = savedGroqKey;
   groqStatus.textContent = "Saved";
   groqStatus.className = "groq-status ok";
+} else if (savedGroqKey.includes("...")) {
+  localStorage.removeItem("f1_groq_api_key");
 }
 
 groqKeyInput.addEventListener("input", () => {
   const val = groqKeyInput.value.trim();
-  if (val) {
-    localStorage.setItem("f1_groq_api_key", val);
-    groqStatus.textContent = "Saved";
-    groqStatus.className = "groq-status ok";
-  } else {
+  if (!val) {
     localStorage.removeItem("f1_groq_api_key");
     groqStatus.textContent = "Not set";
     groqStatus.className = "groq-status";
+  } else if (val.includes("...")) {
+    groqStatus.textContent = "Masked key!";
+    groqStatus.className = "groq-status";
+  } else {
+    localStorage.setItem("f1_groq_api_key", val);
+    groqStatus.textContent = "Saved";
+    groqStatus.className = "groq-status ok";
   }
 });
 
@@ -885,12 +891,53 @@ function safeFetchJson(url, retries = 3) {
   return next;
 }
 
-// Transcribe a single radio card by passing audioUrl directly to Groq Whisper API (no browser proxy needed)
+// Download the audio file in browser (direct + reliable CORS fallbacks) and return a valid MP3 File object
+async function downloadRadioAsFile(audioUrl) {
+  const encoded = encodeURIComponent(audioUrl);
+  const candidates = [
+    audioUrl,
+    `https://api.allorigins.win/raw?url=${encoded}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encoded}`,
+    `https://corsproxy.io/?url=${encoded}`
+  ];
+
+  let lastErr = "Unable to fetch audio";
+  for (const candidateUrl of candidates) {
+    try {
+      const res = await fetch(candidateUrl);
+      if (!res.ok) {
+        lastErr = `HTTP ${res.status}`;
+        continue;
+      }
+      const rawBlob = await res.blob();
+      // Ensure we got an actual audio file (at least 1 KB and not an HTML error page)
+      if (!rawBlob || rawBlob.size < 1024) {
+        lastErr = "Empty audio response";
+        continue;
+      }
+      if (rawBlob.type && rawBlob.type.includes("text/html")) {
+        lastErr = "Blocked by proxy HTML response";
+        continue;
+      }
+      return new File([rawBlob], "team_radio.mp3", { type: "audio/mpeg" });
+    } catch (e) {
+      lastErr = e.message || "Network/CORS error";
+    }
+  }
+  throw new Error(`Could not download audio (${lastErr})`);
+}
+
+// Transcribe a single radio card by downloading the MP3 into a File and uploading `file` to Groq Whisper API
 async function transcribeRadioEvent(ev) {
   const apiKey = groqKeyInput.value.trim();
   if (!apiKey) {
     groqKeyInput.focus();
     alert("Please enter your Groq API Key (gsk_...) in the Groq Key box first.");
+    return;
+  }
+  if (apiKey.includes("...")) {
+    groqKeyInput.focus();
+    alert("You pasted a masked key containing '...'. Create a new key at console.groq.com/keys and copy the full 56-character key.");
     return;
   }
   if (!ev || !ev.audioUrl) return;
@@ -901,8 +948,10 @@ async function transcribeRadioEvent(ev) {
   renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
 
   try {
+    const audioFile = await downloadRadioAsFile(ev.audioUrl);
+
     const formData = new FormData();
-    formData.append("url", ev.audioUrl);
+    formData.append("file", audioFile, "team_radio.mp3");
     formData.append("model", "whisper-large-v3-turbo");
     formData.append("language", "en");
     formData.append("response_format", "json");
@@ -1006,7 +1055,7 @@ function populateSessionsForMeeting(meetingKey) {
   if (raceSess) sessionSelect.value = raceSess.session_key;
 }
 
-// 2. Build Complete Full-Circuit Track Outline (tries 1 primary driver first to minimize OpenF1 calls)
+// 2. Build Complete Full-Circuit Track Outline
 async function buildCompleteTrackOutline(sessionObj, driverNums) {
   const sk = sessionObj.session_key;
   const start = new Date(sessionObj.date_start).getTime();
@@ -1241,7 +1290,6 @@ function buildSubtitlesForSession(apiRadioRows) {
 
 async function pollNewTeamRadio() {
   if (!currentSession) return;
-  // Only poll if session is currently live/recent (within 2 hours of sessionEndMs)
   if (Date.now() > sessionEndMs + 7200000) return;
 
   const now = Date.now();
@@ -1256,7 +1304,7 @@ async function pollNewTeamRadio() {
   } catch (e) {}
 }
 
-// 3. Load Full Session Metadata & Initial Data (paced sequentially via queue to avoid 429)
+// 3. Load Full Session Metadata & Initial Data
 async function initSession(sessionObj) {
   if (!sessionObj) return;
   isPlaying = false;
@@ -1351,7 +1399,7 @@ async function initSession(sessionObj) {
   }
 }
 
-// 4. Chunked Location Fetcher (wider 90s windows + cooldown to prevent 429 rate limits)
+// 4. Chunked Location Fetcher
 function isTimeCovered(targetMs) {
   return fetchedWindows.some(([s, e]) => targetMs >= s && targetMs <= e);
 }
