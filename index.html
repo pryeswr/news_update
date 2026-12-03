@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>F1 Live & Replay Pitwall Tracker (OpenF1 + Groq Whisper)</title>
+<style>
+  :root {
+    --bg-main: #0b0d12;
+    --bg-panel: #131722;
+    --bg-card: #1a202e;
+    --bg-hover: #232b3d;
+    --border: #283147;
+    --text-main: #f1f5f9;
+    --text-muted: #8b9bb4;
+    --accent-red: #e10600;
+    --accent-green: #00d26a;
+    --accent-yellow: #ffd100;
+    --accent-cyan: #38bdf8;
+    --accent-purple: #a78bfa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-main);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  header {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+  }
+  .brand span.tag {
+    background: var(--accent-red);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  .session-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  select, button, input[type="password"], input[type="text"] {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-family: inherit;
+    outline: none;
+    transition: 0.15s;
+  }
+  select, button { cursor: pointer; }
+  select:hover, button:hover, input:focus {
+    border-color: var(--accent-cyan);
+    background: var(--bg-hover);
+  }
+  button.btn-live {
+    background: rgba(225, 6, 0, 0.18);
+    border-color: var(--accent-red);
+    color: #ff6b6b;
+    font-weight: 700;
+  }
+  button.btn-live:hover {
+    background: var(--accent-red);
+    color: #fff;
+  }
+  button.btn-primary {
+    background: var(--accent-cyan);
+    color: #06101c;
+    border-color: var(--accent-cyan);
+    font-weight: 700;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--text-muted);
+  }
+  .dot.active { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+  .dot.loading { background: var(--accent-yellow); animation: pulse 1s infinite; }
+  .dot.error { background: var(--accent-red); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .race-control-bar {
+    background: #161b28;
+    border-bottom: 1px solid var(--border);
+    padding: 5px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    min-height: 30px;
+  }
+  .rc-badge {
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 10px;
+    text-transform: uppercase;
+    background: rgba(0, 210, 106, 0.15);
+    color: var(--accent-green);
+    border: 1px solid rgba(0, 210, 106, 0.4);
+  }
+  .rc-badge.YELLOW, .rc-badge.DOUBLE_YELLOW, .rc-badge.SC, .rc-badge.VSC {
+    background: rgba(255, 209, 0, 0.18);
+    color: var(--accent-yellow);
+    border-color: var(--accent-yellow);
+  }
+  .rc-badge.RED {
+    background: rgba(225, 6, 0, 0.25);
+    color: #ff6b6b;
+    border-color: var(--accent-red);
+  }
+
+  .main-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 290px 380px;
+    gap: 1px;
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  @media (max-width: 1120px) {
+    .main-grid {
+      grid-template-columns: 1fr 280px;
+      grid-template-rows: 1fr 290px;
+    }
+    .radio-panel { grid-column: 1 / -1; }
+  }
+
+  .panel {
+    background: var(--bg-panel);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 700;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    gap: 6px;
+  }
+
+  .map-container {
+    position: relative;
+    flex: 1;
+    background: radial-gradient(circle at center, #141926 0%, #0b0d12 100%);
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+  canvas:active { cursor: grabbing; }
+
+  .map-overlay-top {
+    position: absolute;
+    top: 12px; left: 12px;
+    display: flex;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .circuit-info {
+    background: rgba(19, 23, 34, 0.85);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+  .circuit-info h2 { font-size: 14px; color: #fff; }
+  .circuit-info p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .map-zoom-controls {
+    position: absolute;
+    top: 12px; right: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .map-zoom-controls button {
+    width: 28px; height: 28px; padding: 0; font-weight: bold;
+  }
+
+  .playback-bar {
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .playback-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent-cyan);
+    cursor: pointer;
+  }
+  .mono { font-variant-numeric: tabular-nums; font-family: "SF Mono", Menlo, monospace; font-size: 11px; }
+
+  /* Timing Tower */
+  .timing-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .driver-row {
+    display: grid;
+    grid-template-columns: 26px 4px 44px 1fr 48px 26px;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(40, 49, 71, 0.45);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .driver-row:hover { background: var(--bg-hover); }
+  .driver-row.selected { background: rgba(56, 189, 248, 0.15); border-left: 2px solid var(--accent-cyan); }
+  .pos { font-weight: 700; color: var(--text-muted); text-align: center; }
+  .team-bar { width: 4px; height: 18px; border-radius: 2px; }
+  .tla { font-weight: 800; letter-spacing: 0.4px; }
+  .driver-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tyre-badge {
+    width: 20px; height: 20px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 10px; border: 2px solid #666;
+  }
+  .tyre-SOFT { border-color: #ff3b30; color: #ff3b30; }
+  .tyre-MEDIUM { border-color: #ffd100; color: #ffd100; }
+  .tyre-HARD { border-color: #f1f5f9; color: #f1f5f9; }
+  .tyre-INTERMEDIATE { border-color: #00d26a; color: #00d26a; }
+  .tyre-WET { border-color: #38bdf8; color: #38bdf8; }
+
+  /* Telemetry Box */
+  .telemetry-box {
+    border-top: 1px solid var(--border);
+    background: var(--bg-card);
+    padding: 10px 12px;
+  }
+  .telem-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .telem-stat {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .telem-stat .val { font-size: 16px; font-weight: 800; color: #fff; }
+  .telem-stat .lbl { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+  .bars-wrap { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .bar-track { flex: 1; height: 6px; background: #0b0d12; border-radius: 3px; overflow: hidden; }
+  .bar-fill-thr { height: 100%; background: var(--accent-green); width: 0%; transition: width 0.15s; }
+  .bar-fill-brk { height: 100%; background: var(--accent-red); width: 0%; transition: width 0.15s; }
+
+  /* Team Radio & Subtitles Feed */
+  .filter-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .filter-tabs button {
+    padding: 2px 7px;
+    font-size: 10px;
+    border-radius: 4px;
+  }
+  .filter-tabs button.active {
+    background: var(--accent-cyan);
+    color: #06101c;
+    border-color: var(--accent-cyan);
+    font-weight: 700;
+  }
+
+  /* Groq API Key Bar */
+  .groq-bar {
+    padding: 6px 10px;
+    background: #111520;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .groq-bar input {
+    flex: 1;
+    padding: 4px 8px;
+    font-size: 11px;
+    min-width: 0;
+  }
+  .groq-status {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .groq-status.ok { color: var(--accent-green); font-weight: 700; }
+
+  .radio-sub-toolbar {
+    padding: 6px 10px;
+    background: #161b28;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+  }
+  .radio-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .toggle-pill {
+    padding: 2px 7px;
+    font-size: 10.5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-muted);
+  }
+  .toggle-pill.on {
+    background: rgba(0, 210, 106, 0.16);
+    border-color: var(--accent-green);
+    color: var(--accent-green);
+    font-weight: 700;
+  }
+
+  /* Live On-Air Subtitle Banner */
+  .live-sub-banner {
+    display: none;
+    background: rgba(0, 210, 106, 0.12);
+    border-bottom: 1px solid rgba(0, 210, 106, 0.45);
+    border-left: 4px solid var(--accent-green);
+    padding: 8px 10px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .live-sub-banner.active {
+    display: flex;
+  }
+  .live-sub-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent-green);
+  }
+  .live-sub-text {
+    font-size: 12.5px;
+    color: #ffffff;
+    line-height: 1.45;
+    font-weight: 600;
+  }
+
+  .radio-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sub-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent-cyan);
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .sub-card:hover {
+    background: var(--bg-hover);
+  }
+  .sub-card.playing-audio {
+    border-color: var(--accent-green);
+    background: rgba(0, 210, 106, 0.08);
+  }
+  .sub-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sub-driver {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .role-pill {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .role-DRIVER {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent-cyan);
+  }
+  .role-ENGINEER {
+    background: rgba(255, 209, 0, 0.16);
+    color: var(--accent-yellow);
+  }
+  .role-OPENF1 {
+    background: rgba(0, 210, 106, 0.16);
+    color: var(--accent-green);
+  }
+  .card-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .audio-play-btn {
+    padding: 2px 7px;
+    font-size: 10.5px;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.4);
+    color: var(--accent-cyan);
+    font-weight: 700;
+  }
+  .audio-play-btn:hover {
+    background: var(--accent-cyan);
+    color: #06101c;
+  }
+  .audio-play-btn.active {
+    background: var(--accent-green);
+    border-color: var(--accent-green);
+    color: #06101c;
+  }
+  .transcribe-btn {
+    padding: 2px 7px;
+    font-size: 10.5px;
+    border-radius: 4px;
+    background: rgba(167, 139, 250, 0.15);
+    border-color: rgba(167, 139, 250, 0.45);
+    color: var(--accent-purple);
+    font-weight: 700;
+  }
+  .transcribe-btn:hover:not(:disabled) {
+    background: var(--accent-purple);
+    color: #0b0d12;
+  }
+  .transcribe-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .sub-quote {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-main);
+  }
+  .sub-muted-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+  .sub-error-note {
+    font-size: 11px;
+    color: #ff6b6b;
+  }
+  .empty-msg {
+    color: var(--text-muted);
+    text-align: center;
+    padding: 24px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  /* Modal for Importing/Editing Subtitles */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 9, 15, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 540px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-box textarea {
+    width: 100%;
+    height: 200px;
+    background: var(--bg-main);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    resize: vertical;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="tag">OPENF1</span>
+    <span>PITWALL LIVE & REPLAY</span>
+  </div>
+
+  <div class="session-controls">
+    <select id="yearSelect" title="Select Year">
+      <option value="2026">2026</option>
+      <option value="2025">2025</option>
+      <option value="2024">2024</option>
+      <option value="2023">2023</option>
+    </select>
+
+    <select id="meetingSelect" title="Select Grand Prix">
+      <option value="">Loading Grand Prix...</option>
+    </select>
+
+    <select id="sessionSelect" title="Select Session">
+      <option value="">Select Session...</option>
+    </select>
+
+    <button id="loadSessionBtn" class="btn-primary">Load Session</button>
+    <button id="latestBtn" class="btn-live">🔴 LATEST</button>
+  </div>
+
+  <div class="status-pill">
+    <div id="statusDot" class="dot"></div>
+    <span id="statusText">Ready</span>
+  </div>
+</header>
+
+<div class="race-control-bar">
+  <span id="rcBadge" class="rc-badge">TRACK CLEAR</span>
+  <span id="rcMessage" style="color: var(--text-main);">Select a year, Grand Prix, and session or click LATEST to start.</span>
+</div>
+
+<div class="main-grid">
+  <!-- Left: Track Map + Playback Controls -->
+  <div class="panel">
+    <div class="map-container" id="mapContainer">
+      <canvas id="trackCanvas"></canvas>
+
+      <div class="map-overlay-top">
+        <div class="circuit-info">
+          <h2 id="circuitTitle">—</h2>
+          <p id="sessionSubtitle">No session loaded</p>
+        </div>
+      </div>
+
+      <div class="map-zoom-controls">
+        <button id="zoomInBtn" title="Zoom In">+</button>
+        <button id="zoomOutBtn" title="Zoom Out">−</button>
+        <button id="resetViewBtn" title="Reset View">⟲</button>
+      </div>
+    </div>
+
+    <div class="playback-bar">
+      <div class="playback-row">
+        <button id="playPauseBtn" style="min-width: 72px;">▶ Play</button>
+        <select id="speedSelect" title="Playback Speed">
+          <option value="1">1x</option>
+          <option value="2">2x</option>
+          <option value="5">5x</option>
+          <option value="10">10x</option>
+        </select>
+        <input type="range" id="timelineSlider" min="0" max="100" value="0" />
+        <span id="simTimeLabel" class="mono">00:00:00 UTC</span>
+      </div>
+      <div class="playback-row">
+        <span style="font-size: 11px; color: var(--text-muted); min-width: 115px;">TV Sync Delay: <strong id="delayVal" style="color:#fff;">0s</strong></span>
+        <input type="range" id="delaySlider" min="0" max="60" value="0" />
+        <span style="font-size: 11px; color: var(--text-muted);">Adjust to match broadcast</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle: Timing Tower + Telemetry -->
+  <div class="panel">
+    <div class="panel-header">
+      <span>Timing Tower</span>
+      <span id="driverCountBadge">0 Drivers</span>
+    </div>
+    <div class="timing-list" id="timingList">
+      <div class="empty-msg">Waiting for session data...</div>
+    </div>
+
+    <div class="telemetry-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="telemDriverName" style="color: var(--accent-cyan);">Select a driver</strong>
+        <span id="telemDrsBadge" style="font-size:10px; padding:2px 6px; border-radius:4px; background:#232b3d; color:#8b9bb4;">DRS OFF</span>
+      </div>
+      <div class="telem-grid">
+        <div class="telem-stat">
+          <div class="val mono" id="telemSpeed">0</div>
+          <div class="lbl">KM/H</div>
+        </div>
+        <div class="telem-stat">
+          <div class="val mono" id="telemGear">N</div>
+          <div class="lbl">GEAR</div>
+        </div>
+        <div class="telem-stat">
+          <div class="val mono" id="telemRpm">0</div>
+          <div class="lbl">RPM</div>
+        </div>
+      </div>
+      <div class="bars-wrap">
+        <div class="bar-row">
+          <span style="width:45px; color:var(--text-muted);">THR</span>
+          <div class="bar-track"><div class="bar-fill-thr" id="thrBar"></div></div>
+          <span class="mono" style="width:32px; text-align:right;" id="thrVal">0%</span>
+        </div>
+        <div class="bar-row">
+          <span style="width:45px; color:var(--text-muted);">BRK</span>
+          <div class="bar-track"><div class="bar-fill-brk" id="brkBar"></div></div>
+          <span class="mono" style="width:32px; text-align:right;" id="brkVal">0%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Team Radio & Subtitles -->
+  <div class="panel radio-panel">
+    <div class="panel-header">
+      <span>Team Radio</span>
+      <div class="filter-tabs">
+        <button class="radio-filter active" data-filter="ALL">All</button>
+        <button class="radio-filter" data-filter="FOLLOWED">RUS/NOR/SAI</button>
+        <button class="radio-filter" data-filter="SELECTED">Selected</button>
+      </div>
+    </div>
+
+    <!-- Groq Whisper API Key Input -->
+    <div class="groq-bar">
+      <span style="color:var(--accent-purple); font-weight:700;">Groq Key:</span>
+      <input type="password" id="groqKeyInput" placeholder="gsk_... (for Whisper transcription)" autocomplete="off" />
+      <span id="groqStatus" class="groq-status">Not set</span>
+    </div>
+
+    <div class="radio-sub-toolbar">
+      <span id="subModeBadge">Radio Feed</span>
+      <div class="radio-toolbar-actions">
+        <button id="showAllRadioBtn" class="toggle-pill on" title="Show all session radio items immediately without waiting for timeline">All Times: ON</button>
+        <button id="autoPlayRadioBtn" class="toggle-pill" title="Auto-play OpenF1 radio audio when timeline reaches it">Auto Audio: OFF</button>
+        <button id="openImportModalBtn" style="padding:2px 7px; font-size:10.5px;">+ JSON</button>
+      </div>
+    </div>
+
+    <div class="live-sub-banner" id="liveSubBanner">
+      <div class="live-sub-meta">
+        <span id="liveSubSpeaker">● ON AIR</span>
+        <span class="mono" id="liveSubTime">00:00:00 UTC</span>
+      </div>
+      <div class="live-sub-text" id="liveSubText"></div>
+    </div>
+
+    <div class="radio-list" id="radioList">
+      <div class="empty-msg">Loading radio feed...</div>
+    </div>
+  </div>
+</div>
+
+<!-- Subtitle JSON Import Modal -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong>Import / Export Radio Subtitles (JSON)</strong>
+      <button id="closeImportModalBtn" style="padding:2px 8px;">✕</button>
+    </div>
+    <p style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">
+      Paste an array of transcript objects or copy your transcribed subtitles below to reuse later:
+    </p>
+    <textarea id="subtitleJsonInput"></textarea>
+    <div style="display:flex; justify-content:space-between; gap:8px;">
+      <button id="exportCurrentSubsBtn">Export Current</button>
+      <div style="display:flex; gap:8px;">
+        <button id="resetSampleSubsBtn">Reset Default</button>
+        <button id="applySubsBtn" class="btn-primary">Apply Subtitles</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = "https://api.openf1.org/v1";
+const GROQ_AUDIO_ENDPOINT = "https://api.groq.com/openai/v1/audio/transcriptions";
+const FOLLOWED_DRIVERS = ["RUS", "NOR", "SAI"];
+
+const DEFAULT_SAMPLE_SUBS = [
+  { offsetSec: 15,   tla: "RUS", speaker: "ENGINEER", text: "Radio check George, loud and clear. Mode push on the formation lap, watch Turn 1 entry grip." },
+  { offsetSec: 60,   tla: "RUS", speaker: "DRIVER",   text: "Copy, loud and clear. Front left feels good, ready to go." },
+  { offsetSec: 180,  tla: "NOR", speaker: "ENGINEER", text: "Lando, target plus two on the brake warm-up. Keep gap tight into the final corner." },
+  { offsetSec: 340,  tla: "SAI", speaker: "DRIVER",   text: "Wind has picked up into Turn 6, quite a bit of tailwind on braking." }
+];
+
+// State
+let allYearSessions = [];
+let currentSession = null;
+let driversMap = {};
+let stintsMap = {};
+let positionsMap = {};
+let raceControlEvents = [];
+let subtitleEvents = [];
+let customUserSubs = null;
+let radioFilter = "ALL";
+let showAllTimelineRadio = true;
+let lastRadioStateKey = "";
+let lastRadioPollMs = 0;
+
+// Audio & Subtitle Display State
+const radioAudio = new Audio();
+let playingRadioId = null;
+let timedSubtitleId = null;
+let timedSubtitleUntilMs = 0;
+let autoPlayRadio = false;
+const autoPlayedIds = new Set();
+
+// Location & Telemetry Buffers
+let trackOutline = [];
+let startFinishPos = null;
+let locationBuffer = {};
+let fetchedWindows = [];
+let isFetchingWindow = false;
+let lastLocationFetchAttemptMs = 0;
+let selectedDriverNum = null;
+let selectedCarData = [];
+let lastCarDataFetch = 0;
+
+// Playback Clock
+let sessionStartMs = 0;
+let sessionEndMs = 0;
+let simTimeMs = 0;
+let isPlaying = false;
+let playbackSpeed = 1;
+let tvDelaySec = 0;
+let lastFrameTime = performance.now();
+
+// Canvas Pan & Zoom
+const canvas = document.getElementById("trackCanvas");
+const ctx = canvas.getContext("2d");
+let viewScale = 1;
+let viewOffsetX = 0;
+let viewOffsetY = 0;
+let isDragging = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let trackBounds = { minX: -5000, maxX: 5000, minY: -5000, maxY: 5000 };
+
+// DOM Elements
+const yearSelect = document.getElementById("yearSelect");
+const meetingSelect = document.getElementById("meetingSelect");
+const sessionSelect = document.getElementById("sessionSelect");
+const statusDot = document.getElementById("statusDot");
+const statusText = document.getElementById("statusText");
+const groqKeyInput = document.getElementById("groqKeyInput");
+const groqStatus = document.getElementById("groqStatus");
+
+// Restore saved Groq API Key
+const savedGroqKey = localStorage.getItem("f1_groq_api_key") || "";
+if (savedGroqKey) {
+  groqKeyInput.value = savedGroqKey;
+  groqStatus.textContent = "Saved";
+  groqStatus.className = "groq-status ok";
+}
+
+groqKeyInput.addEventListener("input", () => {
+  const val = groqKeyInput.value.trim();
+  if (val) {
+    localStorage.setItem("f1_groq_api_key", val);
+    groqStatus.textContent = "Saved";
+    groqStatus.className = "groq-status ok";
+  } else {
+    localStorage.removeItem("f1_groq_api_key");
+    groqStatus.textContent = "Not set";
+    groqStatus.className = "groq-status";
+  }
+});
+
+function setStatus(state, text) {
+  statusDot.className = "dot " + state;
+  statusText.textContent = text;
+}
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// Global request queue + rate-limit pacing for OpenF1 to avoid 429 Too Many Requests
+let openF1Queue = Promise.resolve();
+let lastOpenF1CallTime = 0;
+const MIN_OPENF1_GAP_MS = 450;
+
+function safeFetchJson(url, retries = 3) {
+  const task = async () => {
+    for (let i = 0; i <= retries; i++) {
+      const waitGap = Math.max(0, MIN_OPENF1_GAP_MS - (Date.now() - lastOpenF1CallTime));
+      if (waitGap > 0) await sleep(waitGap);
+      lastOpenF1CallTime = Date.now();
+
+      const res = await fetch(url);
+      if (res.ok) return await res.json();
+      if (res.status === 429 && i < retries) {
+        setStatus("loading", "OpenF1 pacing, retrying...");
+        await sleep(2200 * (i + 1));
+        continue;
+      }
+      throw new Error(`HTTP ${res.status}`);
+    }
+  };
+  const next = openF1Queue.then(task, task);
+  openF1Queue = next.catch(() => {});
+  return next;
+}
+
+// Transcribe a single radio card by passing audioUrl directly to Groq Whisper API (no browser proxy needed)
+async function transcribeRadioEvent(ev) {
+  const apiKey = groqKeyInput.value.trim();
+  if (!apiKey) {
+    groqKeyInput.focus();
+    alert("Please enter your Groq API Key (gsk_...) in the Groq Key box first.");
+    return;
+  }
+  if (!ev || !ev.audioUrl) return;
+
+  ev.transcribing = true;
+  ev.transcribeError = "";
+  lastRadioStateKey = "";
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+
+  try {
+    const formData = new FormData();
+    formData.append("url", ev.audioUrl);
+    formData.append("model", "whisper-large-v3-turbo");
+    formData.append("language", "en");
+    formData.append("response_format", "json");
+    formData.append(
+      "prompt",
+      `Formula 1 team radio between driver ${ev.tla} and race engineer. F1 terms: box, pit, tyres, softs, mediums, hards, inters, DRS, ERS, overtake, delta, safety car, VSC, sector, front wing, brake bias.`
+    );
+
+    const groqRes = await fetch(GROQ_AUDIO_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: formData
+    });
+
+    if (!groqRes.ok) {
+      const errBody = await groqRes.text().catch(() => "");
+      throw new Error(`Groq ${groqRes.status}: ${errBody.slice(0, 140)}`);
+    }
+
+    const data = await groqRes.json();
+    const transcript = (data.text || "").trim();
+    ev.text = transcript || "(No speech detected in clip)";
+    ev.transcribing = false;
+    ev.transcribeError = "";
+
+    // Immediately show the transcribed subtitle in the ON AIR banner for 10 seconds
+    timedSubtitleId = ev.id;
+    timedSubtitleUntilMs = Date.now() + 10000;
+    lastRadioStateKey = "";
+    renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+  } catch (err) {
+    console.error("Transcription failed:", err);
+    ev.transcribing = false;
+    ev.transcribeError = err.message || "Transcription failed";
+    lastRadioStateKey = "";
+    renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+  }
+}
+
+// 1. Load Meetings & Sessions for Selected Year
+async function loadYearCatalog(year) {
+  setStatus("loading", `Loading ${year} calendar...`);
+  meetingSelect.innerHTML = `<option value="">Loading...</option>`;
+  sessionSelect.innerHTML = `<option value="">—</option>`;
+
+  try {
+    const sessions = await safeFetchJson(`${API_BASE}/sessions?year=${year}`);
+    allYearSessions = sessions || [];
+
+    const meetingsMap = new Map();
+    for (const s of allYearSessions) {
+      if (!meetingsMap.has(s.meeting_key)) {
+        meetingsMap.set(s.meeting_key, {
+          meeting_key: s.meeting_key,
+          name: s.meeting_name || s.circuit_short_name,
+          country: s.country_name || "",
+          date_start: s.date_start
+        });
+      }
+    }
+
+    const meetings = Array.from(meetingsMap.values());
+    meetingSelect.innerHTML = "";
+    if (meetings.length === 0) {
+      meetingSelect.innerHTML = `<option value="">No sessions found for ${year}</option>`;
+      setStatus("error", "No sessions");
+      return;
+    }
+
+    meetings.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.meeting_key;
+      opt.textContent = `${m.name} (${m.country})`;
+      meetingSelect.appendChild(opt);
+    });
+
+    meetingSelect.value = meetings[meetings.length - 1].meeting_key;
+    populateSessionsForMeeting(meetingSelect.value);
+    setStatus("active", `${year} Ready`);
+  } catch (err) {
+    console.error(err);
+    setStatus("error", "Failed to load calendar");
+  }
+}
+
+function populateSessionsForMeeting(meetingKey) {
+  const mKey = Number(meetingKey);
+  const filtered = allYearSessions.filter(s => s.meeting_key === mKey);
+  sessionSelect.innerHTML = "";
+
+  filtered.forEach(s => {
+    const opt = document.createElement("option");
+    opt.value = s.session_key;
+    opt.textContent = `${s.session_name} (${new Date(s.date_start).toLocaleDateString()})`;
+    sessionSelect.appendChild(opt);
+  });
+
+  const raceSess = filtered.find(s => s.session_name === "Race");
+  if (raceSess) sessionSelect.value = raceSess.session_key;
+}
+
+// 2. Build Complete Full-Circuit Track Outline (tries 1 primary driver first to minimize OpenF1 calls)
+async function buildCompleteTrackOutline(sessionObj, driverNums) {
+  const sk = sessionObj.session_key;
+  const start = new Date(sessionObj.date_start).getTime();
+  const end = sessionObj.date_end ? new Date(sessionObj.date_end).getTime() : Date.now();
+  const duration = Math.max(60000, end - start);
+
+  let sampleStart = start + duration * 0.45;
+  if (sampleStart + 180000 > Date.now()) {
+    sampleStart = Math.max(start, Date.now() - 210000);
+  }
+  const sampleEnd = Math.min(end, sampleStart + 180000);
+
+  const candidates = driverNums.slice(0, 2);
+  for (const dNum of candidates) {
+    try {
+      const sIso = new Date(sampleStart).toISOString();
+      const eIso = new Date(sampleEnd).toISOString();
+      const url = `${API_BASE}/location?session_key=${sk}&driver_number=${dNum}&date>=${encodeURIComponent(sIso)}&date<=${encodeURIComponent(eIso)}`;
+      const rows = await safeFetchJson(url, 1);
+
+      if (rows && rows.length > 80) {
+        const valid = rows
+          .filter(r => r.x !== 0 || r.y !== 0)
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+        if (valid.length > 80) {
+          const p0 = valid[0];
+          let loopEndIdx = valid.length - 1;
+          let minReturnDist = Infinity;
+
+          const searchStart = Math.floor(valid.length * 0.35);
+          for (let i = searchStart; i < valid.length; i++) {
+            const dist = Math.hypot(valid[i].x - p0.x, valid[i].y - p0.y);
+            if (dist < minReturnDist) {
+              minReturnDist = dist;
+              loopEndIdx = i;
+            }
+            if (dist < 250 && i > searchStart + 20) {
+              loopEndIdx = i;
+              break;
+            }
+          }
+
+          const lapPts = valid.slice(0, loopEndIdx + 1);
+          if (minReturnDist < 600) {
+            lapPts.push({ x: p0.x, y: p0.y });
+          }
+
+          applyTrackPoints(lapPts);
+          return true;
+        }
+      }
+    } catch (e) {}
+  }
+  return false;
+}
+
+function applyTrackPoints(pts) {
+  if (!pts || pts.length < 15) return;
+  const cleaned = [];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    if (p.x === 0 && p.y === 0) continue;
+    let breakBefore = false;
+    if (cleaned.length > 0) {
+      const prev = cleaned[cleaned.length - 1];
+      if (Math.hypot(p.x - prev.x, p.y - prev.y) > 1500) breakBefore = true;
+    }
+    cleaned.push({ x: p.x, y: p.y, breakBefore });
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+
+  if (cleaned.length >= 15) {
+    trackOutline = cleaned;
+    trackBounds = { minX, maxX, minY, maxY };
+    startFinishPos = { x: cleaned[0].x, y: cleaned[0].y };
+    resetView();
+  }
+}
+
+// Audio & Timed Subtitle Playback Helpers
+function stopRadioPlayback() {
+  if (!radioAudio.paused) {
+    radioAudio.pause();
+  }
+  playingRadioId = null;
+  timedSubtitleId = null;
+  timedSubtitleUntilMs = 0;
+  lastRadioStateKey = "";
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+}
+
+function toggleRadioAudio(ev) {
+  if (!ev) return;
+
+  if ((playingRadioId === ev.id && !radioAudio.paused) || timedSubtitleId === ev.id) {
+    stopRadioPlayback();
+    return;
+  }
+
+  stopRadioPlayback();
+
+  if (ev.audioUrl) {
+    radioAudio.src = ev.audioUrl;
+    playingRadioId = ev.id;
+    lastRadioStateKey = "";
+    radioAudio.play().catch(err => {
+      console.warn("Audio playback blocked or failed:", err);
+      playingRadioId = null;
+      timedSubtitleId = ev.id;
+      timedSubtitleUntilMs = Date.now() + 8000;
+      lastRadioStateKey = "";
+      renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+    });
+  } else {
+    timedSubtitleId = ev.id;
+    timedSubtitleUntilMs = Date.now() + 8000;
+  }
+
+  lastRadioStateKey = "";
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+}
+
+radioAudio.addEventListener("ended", () => {
+  playingRadioId = null;
+  lastRadioStateKey = "";
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+});
+
+// Build Full-Session Radio & Subtitle Timeline
+function buildSubtitlesForSession(apiRadioRows) {
+  const findDriverByTla = (tla) => {
+    const upper = (tla || "").toUpperCase();
+    return Object.values(driversMap).find(d => d.tla === upper) || null;
+  };
+
+  const existingTranscripts = new Map();
+  subtitleEvents.forEach(ev => {
+    if (ev.text && !ev.isDemo) existingTranscripts.set(ev.id, ev.text);
+  });
+
+  const mapped = [];
+  const hasRealRadio = Array.isArray(apiRadioRows) && apiRadioRows.length > 0;
+
+  if (hasRealRadio) {
+    apiRadioRows.forEach((r, idx) => {
+      if (!r.date) return;
+      const drv = driversMap[r.driver_number];
+      const t = new Date(r.date).getTime();
+      const tla = drv ? drv.tla : `#${r.driver_number}`;
+      const id = `openf1-${r.driver_number}-${t}-${idx}`;
+      mapped.push({
+        id,
+        t,
+        tla,
+        driver_number: r.driver_number,
+        color: drv ? drv.color : "#38bdf8",
+        team: drv ? drv.team : "Team Radio",
+        speaker: "OPENF1",
+        text: existingTranscripts.get(id) || r.transcript || "",
+        audioUrl: r.recording_url || null,
+        isDemo: false,
+        transcribing: false,
+        transcribeError: ""
+      });
+    });
+  }
+
+  if (customUserSubs && customUserSubs.length > 0) {
+    customUserSubs.forEach((item, idx) => {
+      const t = item.date
+        ? new Date(item.date).getTime()
+        : sessionStartMs + (Number(item.offsetSec) || 0) * 1000;
+      const drv = findDriverByTla(item.tla);
+      mapped.push({
+        id: `custom-${t}-${idx}`,
+        t,
+        tla: (item.tla || (drv ? drv.tla : "TEAM")).toUpperCase(),
+        driver_number: drv ? drv.number : null,
+        color: drv ? drv.color : "#38bdf8",
+        team: drv ? drv.team : "Pitwall",
+        speaker: (item.speaker || "DRIVER").toUpperCase(),
+        text: item.text || "",
+        audioUrl: item.recording_url || item.audioUrl || null,
+        isDemo: false,
+        transcribing: false,
+        transcribeError: ""
+      });
+    });
+  } else if (!hasRealRadio) {
+    const totalDurationMs = Math.max(180000, sessionEndMs - sessionStartMs);
+    DEFAULT_SAMPLE_SUBS.forEach((item, idx) => {
+      const ratio = (idx + 0.05) / DEFAULT_SAMPLE_SUBS.length;
+      const t = sessionStartMs + Math.floor(ratio * totalDurationMs * 0.92);
+      const drv = findDriverByTla(item.tla);
+      mapped.push({
+        id: `sample-${idx}`,
+        t,
+        tla: (item.tla || "TEAM").toUpperCase(),
+        driver_number: drv ? drv.number : null,
+        color: drv ? drv.color : "#38bdf8",
+        team: drv ? drv.team : "Pitwall",
+        speaker: (item.speaker || "DRIVER").toUpperCase(),
+        text: item.text || "",
+        audioUrl: null,
+        isDemo: true,
+        transcribing: false,
+        transcribeError: ""
+      });
+    });
+  }
+
+  subtitleEvents = mapped.sort((a, b) => a.t - b.t);
+  lastRadioStateKey = "";
+
+  const badge = document.getElementById("subModeBadge");
+  if (customUserSubs && hasRealRadio) {
+    badge.textContent = `OpenF1 + JSON (${subtitleEvents.length})`;
+  } else if (customUserSubs) {
+    badge.textContent = `Custom JSON (${subtitleEvents.length})`;
+  } else if (hasRealRadio) {
+    badge.textContent = `OpenF1 Radio (${subtitleEvents.length})`;
+  } else {
+    badge.textContent = `Sample (${subtitleEvents.length})`;
+  }
+}
+
+async function pollNewTeamRadio() {
+  if (!currentSession) return;
+  // Only poll if session is currently live/recent (within 2 hours of sessionEndMs)
+  if (Date.now() > sessionEndMs + 7200000) return;
+
+  const now = Date.now();
+  if (now - lastRadioPollMs < 25000) return;
+  lastRadioPollMs = now;
+
+  try {
+    const radioData = await safeFetchJson(`${API_BASE}/team_radio?session_key=${currentSession.session_key}`, 1);
+    if (Array.isArray(radioData) && radioData.length > 0) {
+      buildSubtitlesForSession(radioData);
+    }
+  } catch (e) {}
+}
+
+// 3. Load Full Session Metadata & Initial Data (paced sequentially via queue to avoid 429)
+async function initSession(sessionObj) {
+  if (!sessionObj) return;
+  isPlaying = false;
+  stopRadioPlayback();
+  autoPlayedIds.clear();
+  document.getElementById("playPauseBtn").textContent = "▶ Play";
+
+  currentSession = sessionObj;
+  driversMap = {};
+  stintsMap = {};
+  positionsMap = {};
+  locationBuffer = {};
+  fetchedWindows = [];
+  trackOutline = [];
+  startFinishPos = null;
+  selectedCarData = [];
+  raceControlEvents = [];
+  subtitleEvents = [];
+  lastRadioStateKey = "";
+
+  document.getElementById("circuitTitle").textContent = `${sessionObj.meeting_name || sessionObj.circuit_short_name} — ${sessionObj.session_name}`;
+  document.getElementById("sessionSubtitle").textContent = `${sessionObj.circuit_short_name}, ${sessionObj.country_name} • Session Key: ${sessionObj.session_key}`;
+
+  sessionStartMs = new Date(sessionObj.date_start).getTime();
+  const rawEndMs = sessionObj.date_end ? new Date(sessionObj.date_end).getTime() : Date.now();
+  sessionEndMs = Math.max(sessionStartMs + 60000, rawEndMs);
+  simTimeMs = sessionStartMs;
+
+  const slider = document.getElementById("timelineSlider");
+  slider.min = sessionStartMs;
+  slider.max = sessionEndMs;
+  slider.value = simTimeMs;
+
+  setStatus("loading", "Loading drivers & radio...");
+
+  try {
+    const sk = sessionObj.session_key;
+    const drivers = await safeFetchJson(`${API_BASE}/drivers?session_key=${sk}`);
+    const radioData = await safeFetchJson(`${API_BASE}/team_radio?session_key=${sk}`).catch(() => []);
+    const stints = await safeFetchJson(`${API_BASE}/stints?session_key=${sk}`).catch(() => []);
+    const positions = await safeFetchJson(`${API_BASE}/position?session_key=${sk}`).catch(() => []);
+    const rcData = await safeFetchJson(`${API_BASE}/race_control?session_key=${sk}`).catch(() => []);
+
+    (drivers || []).forEach(d => {
+      driversMap[d.driver_number] = {
+        number: d.driver_number,
+        tla: d.name_acronym || `#${d.driver_number}`,
+        fullName: d.full_name || d.broadcast_name || `Driver ${d.driver_number}`,
+        team: d.team_name || "",
+        color: d.team_colour ? `#${d.team_colour}` : "#38bdf8"
+      };
+      locationBuffer[d.driver_number] = [];
+    });
+
+    (stints || []).forEach(st => {
+      stintsMap[st.driver_number] = st.compound || "MEDIUM";
+    });
+
+    (positions || []).forEach(p => {
+      if (!positionsMap[p.driver_number]) {
+        positionsMap[p.driver_number] = p.position;
+      }
+    });
+
+    raceControlEvents = (rcData || []).map(r => ({
+      t: new Date(r.date).getTime(),
+      flag: r.flag || r.category || "INFO",
+      message: r.message || ""
+    })).sort((a, b) => a.t - b.t);
+
+    const driverNums = Object.keys(driversMap).map(Number);
+    if (driverNums.length > 0 && !driversMap[selectedDriverNum]) {
+      selectedDriverNum = driverNums[0];
+    }
+
+    buildSubtitlesForSession(radioData || []);
+    renderTimingTower();
+    renderSubtitlesFeed(sessionStartMs, true);
+
+    setStatus("loading", "Mapping circuit...");
+    await buildCompleteTrackOutline(sessionObj, driverNums);
+
+    setStatus("loading", "Buffering telemetry...");
+    await fetchLocationChunk(sessionStartMs, sessionStartMs + 90000);
+
+    setStatus("active", "Ready to Play");
+    isPlaying = true;
+    document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+  } catch (err) {
+    console.error(err);
+    setStatus("error", "Error loading session");
+  }
+}
+
+// 4. Chunked Location Fetcher (wider 90s windows + cooldown to prevent 429 rate limits)
+function isTimeCovered(targetMs) {
+  return fetchedWindows.some(([s, e]) => targetMs >= s && targetMs <= e);
+}
+
+async function fetchLocationChunk(startMs, endMs) {
+  if (!currentSession || isFetchingWindow) return;
+  const now = Date.now();
+  if (now - lastLocationFetchAttemptMs < 2500) return;
+  lastLocationFetchAttemptMs = now;
+
+  const clampedEnd = Math.min(endMs, sessionEndMs + 30000);
+  if (startMs >= clampedEnd) return;
+
+  isFetchingWindow = true;
+  setStatus("loading", "Buffering telemetry...");
+
+  try {
+    const isoStart = new Date(startMs).toISOString();
+    const isoEnd = new Date(clampedEnd).toISOString();
+    const url = `${API_BASE}/location?session_key=${currentSession.session_key}&date>=${encodeURIComponent(isoStart)}&date<=${encodeURIComponent(isoEnd)}`;
+    const rows = await safeFetchJson(url, 2);
+
+    if (rows && rows.length > 0) {
+      for (const r of rows) {
+        if (r.x === 0 && r.y === 0) continue;
+        const dNum = r.driver_number;
+        if (!locationBuffer[dNum]) locationBuffer[dNum] = [];
+        locationBuffer[dNum].push({
+          t: new Date(r.date).getTime(),
+          x: r.x,
+          y: r.y
+        });
+      }
+      for (const dNum in locationBuffer) {
+        locationBuffer[dNum].sort((a, b) => a.t - b.t);
+      }
+    }
+
+    fetchedWindows.push([startMs, clampedEnd]);
+
+    if (trackOutline.length === 0) {
+      let bestPts = [];
+      for (const dNum in locationBuffer) {
+        if (locationBuffer[dNum].length > bestPts.length) bestPts = locationBuffer[dNum];
+      }
+      applyTrackPoints(bestPts);
+    }
+
+    setStatus("active", isPlaying ? "Playing" : "Paused");
+  } catch (err) {
+    setStatus("error", "API Busy (Retrying)");
+  } finally {
+    isFetchingWindow = false;
+  }
+}
+
+async function fetchSelectedDriverTelemetry(centerMs) {
+  if (!currentSession || !selectedDriverNum) return;
+  const now = Date.now();
+  if (now - lastCarDataFetch < 5000) return;
+  lastCarDataFetch = now;
+
+  try {
+    const sIso = new Date(centerMs - 5000).toISOString();
+    const eIso = new Date(centerMs + 25000).toISOString();
+    const url = `${API_BASE}/car_data?session_key=${currentSession.session_key}&driver_number=${selectedDriverNum}&date>=${encodeURIComponent(sIso)}&date<=${encodeURIComponent(eIso)}`;
+    const rows = await safeFetchJson(url, 1);
+    if (rows && rows.length > 0) {
+      selectedCarData = rows.map(r => ({
+        t: new Date(r.date).getTime(),
+        speed: r.speed,
+        gear: r.n_gear,
+        rpm: r.rpm,
+        throttle: r.throttle,
+        brake: r.brake,
+        drs: r.drs
+      })).sort((a, b) => a.t - b.t);
+    }
+  } catch (e) {}
+}
+
+// 5. Coordinate Interpolation & Rendering
+function getInterpolatedPos(pts, targetMs) {
+  if (!pts || pts.length === 0) return null;
+  if (targetMs <= pts[0].t) return pts[0];
+  if (targetMs >= pts[pts.length - 1].t) return pts[pts.length - 1];
+
+  let lo = 0, hi = pts.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].t < targetMs) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  const p1 = pts[Math.max(0, lo - 1)];
+  const p2 = pts[Math.min(pts.length - 1, lo)];
+  if (!p1 || !p2 || p1.t === p2.t) return p1;
+  if (p2.t - p1.t > 5000) return p1;
+
+  const alpha = Math.max(0, Math.min(1, (targetMs - p1.t) / (p2.t - p1.t)));
+  return {
+    x: p1.x + (p2.x - p1.x) * alpha,
+    y: p1.y + (p2.y - p1.y) * alpha
+  };
+}
+
+function worldToScreen(wx, wy, w, h) {
+  const pad = 55;
+  const spanX = Math.max(1, trackBounds.maxX - trackBounds.minX);
+  const spanY = Math.max(1, trackBounds.maxY - trackBounds.minY);
+  const baseScale = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
+
+  const cx = (trackBounds.minX + trackBounds.maxX) / 2;
+  const cy = (trackBounds.minY + trackBounds.maxY) / 2;
+
+  const sx = w / 2 + (wx - cx) * baseScale * viewScale + viewOffsetX;
+  const sy = h / 2 - (wy - cy) * baseScale * viewScale + viewOffsetY;
+  return { x: sx, y: sy };
+}
+
+function drawStartFinishLine(w, h) {
+  if (!startFinishPos || trackOutline.length < 4) return;
+
+  const pA = worldToScreen(trackOutline[0].x, trackOutline[0].y, w, h);
+  const pB = worldToScreen(
+    trackOutline[Math.min(4, trackOutline.length - 1)].x,
+    trackOutline[Math.min(4, trackOutline.length - 1)].y,
+    w,
+    h
+  );
+
+  const tangent = Math.atan2(pB.y - pA.y, pB.x - pA.x);
+  const normal = tangent + Math.PI / 2;
+  const halfWidth = Math.max(7, 9 * Math.sqrt(viewScale));
+
+  ctx.save();
+  ctx.translate(pA.x, pA.y);
+
+  ctx.save();
+  ctx.rotate(normal);
+  const cols = 2;
+  const rows = 4;
+  const cellW = (halfWidth * 2) / rows;
+  const cellH = 3.2;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#0b0d12";
+      ctx.fillRect(
+        -halfWidth + r * cellW,
+        -(cols * cellH) / 2 + c * cellH,
+        cellW,
+        cellH
+      );
+    }
+  }
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(-halfWidth, -(cols * cellH) / 2, halfWidth * 2, cols * cellH);
+  ctx.restore();
+
+  ctx.font = "bold 9px -apple-system, BlinkMacSystemFont, sans-serif";
+  const label = "S/F";
+  const textW = ctx.measureText(label).width;
+  const badgeX = 9;
+  const badgeY = -14;
+
+  ctx.fillStyle = "rgba(19, 23, 34, 0.88)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(badgeX, badgeY, textW + 8, 14, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText(label, badgeX + 4, badgeY + 10);
+
+  ctx.restore();
+}
+
+function renderCanvas(effectiveMs) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  if (canvas.width !== rect.width * dpr || canvas.height !== rect.height * dpr) {
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const w = rect.width;
+  const h = rect.height;
+
+  ctx.clearRect(0, 0, w, h);
+
+  if (trackOutline.length > 2) {
+    ctx.beginPath();
+    trackOutline.forEach((pt, idx) => {
+      const s = worldToScreen(pt.x, pt.y, w, h);
+      if (idx === 0 || pt.breakBefore) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.strokeStyle = "#2b354b";
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    drawStartFinishLine(w, h);
+  }
+
+  const driverNums = Object.keys(driversMap).map(Number);
+  driverNums.sort((a, b) => (a === selectedDriverNum ? 1 : b === selectedDriverNum ? -1 : 0));
+
+  for (const dNum of driverNums) {
+    const drv = driversMap[dNum];
+    const pos = getInterpolatedPos(locationBuffer[dNum], effectiveMs);
+    if (!pos || (pos.x === 0 && pos.y === 0)) continue;
+
+    const s = worldToScreen(pos.x, pos.y, w, h);
+    const isSel = dNum === selectedDriverNum;
+
+    if (isSel) {
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 13, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+      ctx.fill();
+    }
+
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, isSel ? 7 : 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = drv.color;
+    ctx.fill();
+    ctx.lineWidth = isSel ? 2 : 1.2;
+    ctx.strokeStyle = isSel ? "#ffffff" : "#0b0d12";
+    ctx.stroke();
+
+    ctx.font = isSel ? "bold 11px sans-serif" : "600 10px sans-serif";
+    ctx.fillStyle = isSel ? "#ffffff" : "#cbd5e1";
+    ctx.fillText(drv.tla, s.x + 9, s.y + 3);
+  }
+
+  ctx.restore();
+}
+
+// 6. UI Updaters
+function renderTimingTower() {
+  const list = document.getElementById("timingList");
+  const drivers = Object.values(driversMap).sort((a, b) => {
+    const pa = positionsMap[a.number] || 99;
+    const pb = positionsMap[b.number] || 99;
+    return pa - pb || a.number - b.number;
+  });
+
+  document.getElementById("driverCountBadge").textContent = `${drivers.length} Drivers`;
+  list.innerHTML = "";
+
+  drivers.forEach((d, idx) => {
+    const pos = positionsMap[d.number] || idx + 1;
+    const compound = (stintsMap[d.number] || "MEDIUM").toUpperCase();
+    const letter = compound[0] || "M";
+
+    const row = document.createElement("div");
+    row.className = "driver-row" + (d.number === selectedDriverNum ? " selected" : "");
+    row.innerHTML = `
+      <div class="pos">${pos}</div>
+      <div class="team-bar" style="background:${d.color}"></div>
+      <div class="tla">${d.tla}</div>
+      <div class="driver-sub">${d.team}</div>
+      <div class="mono" style="color:var(--text-muted); text-align:right;">#${d.number}</div>
+      <div class="tyre-badge tyre-${compound}" title="${compound}">${letter}</div>
+    `;
+    row.onclick = () => {
+      selectedDriverNum = d.number;
+      selectedCarData = [];
+      lastCarDataFetch = 0;
+      renderTimingTower();
+      if (radioFilter === "SELECTED") renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+    };
+    list.appendChild(row);
+  });
+}
+
+function updateTelemetryPanel(effectiveMs) {
+  const drv = driversMap[selectedDriverNum];
+  if (!drv) return;
+  document.getElementById("telemDriverName").textContent = `${drv.tla} — ${drv.fullName}`;
+
+  if (selectedCarData.length === 0) return;
+  let closest = selectedCarData[0];
+  for (const s of selectedCarData) {
+    if (s.t <= effectiveMs) closest = s;
+    else break;
+  }
+
+  document.getElementById("telemSpeed").textContent = closest.speed ?? 0;
+  document.getElementById("telemGear").textContent = closest.gear === 0 ? "N" : (closest.gear ?? "N");
+  document.getElementById("telemRpm").textContent = closest.rpm ?? 0;
+
+  const thr = Math.min(100, Math.max(0, closest.throttle ?? 0));
+  const brk = Math.min(100, Math.max(0, closest.brake ?? 0));
+  document.getElementById("thrBar").style.width = `${thr}%`;
+  document.getElementById("thrVal").textContent = `${thr}%`;
+  document.getElementById("brkBar").style.width = `${brk}%`;
+  document.getElementById("brkVal").textContent = `${brk}%`;
+
+  const drsActive = closest.drs >= 10;
+  const drsBadge = document.getElementById("telemDrsBadge");
+  drsBadge.textContent = drsActive ? "DRS OPEN" : "DRS OFF";
+  drsBadge.style.background = drsActive ? "rgba(0,210,106,0.2)" : "#232b3d";
+  drsBadge.style.color = drsActive ? "#00d26a" : "#8b9bb4";
+}
+
+function updateRaceControlBanner(effectiveMs) {
+  if (raceControlEvents.length === 0) return;
+  let latest = null;
+  for (const ev of raceControlEvents) {
+    if (ev.t <= effectiveMs) latest = ev;
+    else break;
+  }
+  if (!latest) return;
+
+  const badge = document.getElementById("rcBadge");
+  badge.textContent = latest.flag;
+  badge.className = "rc-badge " + latest.flag.replace(/\s+/g, "_");
+  document.getElementById("rcMessage").textContent = latest.message;
+}
+
+function getActivePlayingEvent() {
+  const now = Date.now();
+  if (timedSubtitleId && now > timedSubtitleUntilMs) {
+    timedSubtitleId = null;
+    timedSubtitleUntilMs = 0;
+  }
+  const activeId = (playingRadioId && !radioAudio.paused) ? playingRadioId : timedSubtitleId;
+  if (!activeId) return null;
+  return subtitleEvents.find(ev => ev.id === activeId) || null;
+}
+
+function renderSubtitlesFeed(effectiveMs, force = false) {
+  const container = document.getElementById("radioList");
+  const banner = document.getElementById("liveSubBanner");
+  const selectedTla = selectedDriverNum && driversMap[selectedDriverNum]
+    ? driversMap[selectedDriverNum].tla
+    : null;
+
+  const filteredAll = subtitleEvents.filter(ev => {
+    if (radioFilter === "FOLLOWED") return FOLLOWED_DRIVERS.includes(ev.tla);
+    if (radioFilter === "SELECTED") return ev.tla === selectedTla;
+    return true;
+  });
+
+  const visible = showAllTimelineRadio
+    ? filteredAll
+    : filteredAll.filter(ev => ev.t <= effectiveMs + 1000);
+  const nextUp = showAllTimelineRadio
+    ? null
+    : filteredAll.find(ev => ev.t > effectiveMs + 1000);
+
+  if (autoPlayRadio && isPlaying && filteredAll.length > 0 && radioAudio.paused) {
+    const matching = filteredAll.find(ev => ev.audioUrl && !autoPlayedIds.has(ev.id) && Math.abs(effectiveMs - ev.t) < 4000);
+    if (matching) {
+      autoPlayedIds.add(matching.id);
+      toggleRadioAudio(matching);
+    }
+  }
+
+  const activeEv = getActivePlayingEvent();
+  const remainingSec = timedSubtitleId && !playingRadioId
+    ? Math.max(0, Math.ceil((timedSubtitleUntilMs - Date.now()) / 1000))
+    : 0;
+  const stateKey = `${radioFilter}|${showAllTimelineRadio}|${selectedTla}|${visible.length}|${nextUp ? nextUp.id : "end"}|${activeEv ? activeEv.id : "none"}|${remainingSec}`;
+  if (!force && stateKey === lastRadioStateKey) return;
+  lastRadioStateKey = stateKey;
+
+  if (activeEv) {
+    banner.classList.add("active");
+    banner.style.borderLeftColor = activeEv.color;
+    const suffix = remainingSec > 0 ? ` (${remainingSec}s)` : "";
+    document.getElementById("liveSubSpeaker").textContent = `● ON AIR • ${activeEv.tla} (${activeEv.speaker})${suffix}`;
+    document.getElementById("liveSubTime").textContent = new Date(activeEv.t).toISOString().substr(11, 8) + " UTC";
+    const subDisplay = activeEv.text && activeEv.text.trim()
+      ? activeEv.text
+      : "(Audio playing — click ✨ Transcribe on the card to generate text)";
+    document.getElementById("liveSubText").textContent = subDisplay;
+  } else {
+    banner.classList.remove("active");
+  }
+
+  if (visible.length === 0) {
+    const nextHint = nextUp
+      ? `<br><span style="color:var(--accent-cyan);">Next ${nextUp.tla} radio at ${new Date(nextUp.t).toISOString().substr(11, 8)} UTC</span>`
+      : `<br><span style="color:var(--text-muted);">No radio messages match this filter.</span>`;
+    container.innerHTML = `<div class="empty-msg">No radio messages yet.${nextHint}</div>`;
+    return;
+  }
+
+  container.innerHTML = "";
+  const listToRender = showAllTimelineRadio ? visible : [...visible].reverse();
+
+  listToRender.slice(0, 80).forEach(ev => {
+    const timeStr = new Date(ev.t).toISOString().substr(11, 8) + " UTC";
+    const isThisPlaying = activeEv && activeEv.id === ev.id;
+    const card = document.createElement("div");
+    card.className = "sub-card" + (isThisPlaying ? " playing-audio" : "");
+    card.style.borderLeftColor = ev.color;
+    card.title = "Click card to jump map to this timestamp";
+
+    const roleClass = ev.speaker === "ENGINEER" ? "role-ENGINEER" : ev.speaker === "OPENF1" ? "role-OPENF1" : "role-DRIVER";
+    const playLabel = ev.audioUrl
+      ? (isThisPlaying ? "⏹ Stop" : "▶ Play")
+      : (isThisPlaying ? "⏹ Hide" : "▶ Show");
+
+    const transcribeBtnHtml = ev.audioUrl
+      ? `<button class="transcribe-btn" ${ev.transcribing ? "disabled" : ""}>${ev.transcribing ? "⏳..." : "✨ Transcribe"}</button>`
+      : "";
+
+    let bodyHtml = "";
+    if (ev.transcribeError) {
+      bodyHtml = `<div class="sub-error-note">Error: ${ev.transcribeError}</div>`;
+    } else if (ev.text && ev.text.trim()) {
+      bodyHtml = `<div class="sub-quote">“${ev.text}”</div>`;
+    } else {
+      bodyHtml = `<div class="sub-muted-note">Click ✨ Transcribe to convert audio to text, or ▶ Play to listen.</div>`;
+    }
+
+    card.innerHTML = `
+      <div class="sub-top">
+        <div class="sub-driver">
+          <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${ev.color};"></span>
+          <span>${ev.tla}</span>
+          <span class="role-pill ${roleClass}">${ev.speaker}</span>
+        </div>
+        <div class="card-actions">
+          ${transcribeBtnHtml}
+          <button class="audio-play-btn ${isThisPlaying ? "active" : ""}">${playLabel}</button>
+          <span class="mono" style="color:var(--text-muted);">${timeStr}</span>
+        </div>
+      </div>
+      ${bodyHtml}
+    `;
+
+    const trBtn = card.querySelector(".transcribe-btn");
+    if (trBtn) {
+      trBtn.onclick = (e) => {
+        e.stopPropagation();
+        transcribeRadioEvent(ev);
+      };
+    }
+
+    const playBtn = card.querySelector(".audio-play-btn");
+    if (playBtn) {
+      playBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (isThisPlaying) {
+          stopRadioPlayback();
+        } else {
+          toggleRadioAudio(ev);
+        }
+      };
+    }
+
+    card.onclick = () => {
+      simTimeMs = ev.t + tvDelaySec * 1000;
+      document.getElementById("timelineSlider").value = simTimeMs;
+      if (ev.driver_number) {
+        selectedDriverNum = ev.driver_number;
+        renderTimingTower();
+      }
+      renderSubtitlesFeed(ev.t, true);
+    };
+
+    container.appendChild(card);
+  });
+}
+
+// 7. Main Animation & Buffer Loop
+function mainLoop(now) {
+  const dt = now - lastFrameTime;
+  lastFrameTime = now;
+
+  if (currentSession) {
+    if (currentSession.date_end) {
+      const apiEnd = new Date(currentSession.date_end).getTime();
+      if (Date.now() < apiEnd + 600000 && Date.now() > sessionEndMs) {
+        sessionEndMs = Date.now();
+        document.getElementById("timelineSlider").max = sessionEndMs;
+      }
+    }
+
+    if (isPlaying) {
+      simTimeMs += dt * playbackSpeed;
+      if (simTimeMs > sessionEndMs) {
+        simTimeMs = sessionEndMs;
+        isPlaying = false;
+        document.getElementById("playPauseBtn").textContent = "▶ Play";
+      }
+      document.getElementById("timelineSlider").value = simTimeMs;
+    }
+
+    const effectiveMs = Math.max(sessionStartMs, simTimeMs - tvDelaySec * 1000);
+    document.getElementById("simTimeLabel").textContent = new Date(effectiveMs).toISOString().substr(11, 8) + " UTC";
+
+    if (!isFetchingWindow && (!isTimeCovered(effectiveMs) || !isTimeCovered(effectiveMs + 20000))) {
+      fetchLocationChunk(effectiveMs - 2000, effectiveMs + 90000);
+    }
+
+    if (isPlaying) {
+      fetchSelectedDriverTelemetry(effectiveMs);
+      pollNewTeamRadio();
+    }
+
+    renderCanvas(effectiveMs);
+    updateTelemetryPanel(effectiveMs);
+    updateRaceControlBanner(effectiveMs);
+    renderSubtitlesFeed(effectiveMs, false);
+  }
+
+  requestAnimationFrame(mainLoop);
+}
+
+// 8. Event Listeners
+yearSelect.addEventListener("change", () => loadYearCatalog(yearSelect.value));
+meetingSelect.addEventListener("change", () => populateSessionsForMeeting(meetingSelect.value));
+
+document.getElementById("loadSessionBtn").addEventListener("click", () => {
+  const sk = Number(sessionSelect.value);
+  const found = allYearSessions.find(s => s.session_key === sk);
+  if (found) initSession(found);
+});
+
+document.getElementById("latestBtn").addEventListener("click", async () => {
+  setStatus("loading", "Finding latest session...");
+  try {
+    const latest = await safeFetchJson(`${API_BASE}/sessions?session_key=latest`);
+    if (latest && latest.length > 0) {
+      const s = latest[0];
+      yearSelect.value = String(s.year);
+      await loadYearCatalog(s.year);
+      meetingSelect.value = s.meeting_key;
+      populateSessionsForMeeting(s.meeting_key);
+      sessionSelect.value = s.session_key;
+      await initSession(s);
+    }
+  } catch (e) {
+    setStatus("error", "Could not fetch latest");
+  }
+});
+
+document.getElementById("playPauseBtn").addEventListener("click", () => {
+  isPlaying = !isPlaying;
+  document.getElementById("playPauseBtn").textContent = isPlaying ? "⏸ Pause" : "▶ Play";
+});
+
+document.getElementById("speedSelect").addEventListener("change", (e) => {
+  playbackSpeed = Number(e.target.value);
+});
+
+document.getElementById("timelineSlider").addEventListener("input", (e) => {
+  simTimeMs = Number(e.target.value);
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+});
+
+document.getElementById("delaySlider").addEventListener("input", (e) => {
+  tvDelaySec = Number(e.target.value);
+  document.getElementById("delayVal").textContent = `${tvDelaySec}s`;
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+});
+
+document.querySelectorAll(".radio-filter").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".radio-filter").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    radioFilter = btn.dataset.filter;
+    renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+  });
+});
+
+// Show All Times vs Timeline Sync Toggle
+const showAllRadioBtn = document.getElementById("showAllRadioBtn");
+showAllRadioBtn.addEventListener("click", () => {
+  showAllTimelineRadio = !showAllTimelineRadio;
+  showAllRadioBtn.textContent = showAllTimelineRadio ? "All Times: ON" : "All Times: OFF";
+  showAllRadioBtn.classList.toggle("on", showAllTimelineRadio);
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+});
+
+// Auto Audio Toggle
+const autoPlayRadioBtn = document.getElementById("autoPlayRadioBtn");
+autoPlayRadioBtn.addEventListener("click", () => {
+  autoPlayRadio = !autoPlayRadio;
+  autoPlayRadioBtn.textContent = autoPlayRadio ? "Auto Audio: ON" : "Auto Audio: OFF";
+  autoPlayRadioBtn.classList.toggle("on", autoPlayRadio);
+});
+
+// Import/Export Modal Controls
+const importModal = document.getElementById("importModal");
+const subtitleJsonInput = document.getElementById("subtitleJsonInput");
+
+document.getElementById("openImportModalBtn").onclick = () => {
+  subtitleJsonInput.value = JSON.stringify(customUserSubs || DEFAULT_SAMPLE_SUBS, null, 2);
+  importModal.classList.add("open");
+};
+document.getElementById("closeImportModalBtn").onclick = () => importModal.classList.remove("open");
+
+document.getElementById("exportCurrentSubsBtn").onclick = () => {
+  const exported = subtitleEvents
+    .filter(ev => ev.text && ev.text.trim())
+    .map(ev => ({
+      date: new Date(ev.t).toISOString(),
+      tla: ev.tla,
+      speaker: ev.speaker,
+      text: ev.text
+    }));
+  subtitleJsonInput.value = JSON.stringify(exported, null, 2);
+};
+
+document.getElementById("applySubsBtn").onclick = async () => {
+  try {
+    const parsed = JSON.parse(subtitleJsonInput.value);
+    if (!Array.isArray(parsed)) throw new Error("JSON must be an array");
+    customUserSubs = parsed;
+    const radioData = currentSession
+      ? await safeFetchJson(`${API_BASE}/team_radio?session_key=${currentSession.session_key}`, 1).catch(() => [])
+      : [];
+    buildSubtitlesForSession(radioData);
+    renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+    importModal.classList.remove("open");
+  } catch (err) {
+    alert("Invalid JSON format: " + err.message);
+  }
+};
+
+document.getElementById("resetSampleSubsBtn").onclick = async () => {
+  customUserSubs = null;
+  subtitleJsonInput.value = JSON.stringify(DEFAULT_SAMPLE_SUBS, null, 2);
+  const radioData = currentSession
+    ? await safeFetchJson(`${API_BASE}/team_radio?session_key=${currentSession.session_key}`, 1).catch(() => [])
+    : [];
+  buildSubtitlesForSession(radioData);
+  renderSubtitlesFeed(simTimeMs - tvDelaySec * 1000, true);
+  importModal.classList.remove("open");
+};
+
+// Pan & Zoom Controls
+function resetView() { viewScale = 1; viewOffsetX = 0; viewOffsetY = 0; }
+document.getElementById("zoomInBtn").onclick = () => { viewScale *= 1.25; };
+document.getElementById("zoomOutBtn").onclick = () => { viewScale /= 1.25; };
+document.getElementById("resetViewBtn").onclick = resetView;
+
+canvas.addEventListener("mousedown", (e) => {
+  isDragging = true;
+  dragStartX = e.clientX - viewOffsetX;
+  dragStartY = e.clientY - viewOffsetY;
+});
+window.addEventListener("mousemove", (e) => {
+  if (!isDragging) return;
+  viewOffsetX = e.clientX - dragStartX;
+  viewOffsetY = e.clientY - dragStartY;
+});
+window.addEventListener("mouseup", () => { isDragging = false; });
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  viewScale *= e.deltaY < 0 ? 1.12 : 0.89;
+}, { passive: false });
+
+(async function boot() {
+  sessionStartMs = Date.now();
+  sessionEndMs = sessionStartMs + 3600000;
+  buildSubtitlesForSession([]);
+  renderSubtitlesFeed(sessionStartMs, true);
+
+  await loadYearCatalog(yearSelect.value);
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>
